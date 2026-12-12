@@ -1,5 +1,7 @@
 # pH Lens
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131139.svg)](https://doi.org/10.5281/zenodo.25131139)
+
 A Flutter classroom app for exploring a custom pH-sensitive dye with CIELAB color comparisons. Students compare a selected dye region and same-photo reference paper with known standards. New classroom comparisons do not report a numerical sample pH because the dye and method have not yet been independently validated. ±0.5 pH is a research target, not an established uncertainty.
 
 The classroom workflow operates offline. An on-device MediaPipe model suggests a dye outline. If it cannot, the student may confirm a tightly drawn dye-only rectangle. Neither selection establishes dye identity. The app requires selection of reference paper and asks the student to confirm that session controls passed. This confirmation records the student's statement and does not verify the controls. Reference and capture checks are provisional.
@@ -32,7 +34,11 @@ The classroom APK processes photos on the device. In the research APK, choosing 
 
 ## Academic citation
 
-Cite the version you actually used. The citation for this source snapshot is **Rithvick K M. pH Lens (version 1.0.1, build 6) [computer software].** Record the edition and calibration profile with your methods. The classroom study build requires confirmation from study records. See the [citation metadata](CITATION.cff) and [Zenodo archiving guide](docs/zenodo_archiving.md).
+Cite the version you actually used. For the first academic software release, use:
+
+> K M, R. *pH Lens*, Version 1.0.1 (build 6); Zenodo, 2026. DOI: [10.5281/zenodo.25131139](https://doi.org/10.5281/zenodo.25131139).
+
+Record the edition and calibration profile in your methods. The classroom study build requires confirmation from study records. Use the version DOI for build 6 and the concept DOI for the project across versions. [Zenodo concept DOI](https://doi.org/10.5281/zenodo.25131138) · [Build 6 Android APKs and checksums](https://github.com/rithvick18/pH-Lens/releases/tag/v1.0.1-build6) · [Archiving guide](docs/zenodo_archiving.md)
 
 ## Rf Calculator
 
