@@ -36,7 +36,7 @@ The classroom APK processes photos on the device. In the research APK, choosing 
 
 Cite the version you actually used. For the first academic software release, use:
 
-> K M, R. *pH Lens*, Version 1.0.1 (build 6); Zenodo, 2026. DOI: [10.5281/zenodo.25131139](https://doi.org/10.5281/zenodo.25131139).
+> Rithvick K M. *pH Lens*, Version 1.0.1 (build 6); Zenodo, 2026. DOI: [10.5281/zenodo.25131139](https://doi.org/10.5281/zenodo.25131139).
 
 Record the edition and calibration profile in your methods. The classroom study build requires confirmation from study records. Use the version DOI for build 6 and the concept DOI for the project across versions. [Zenodo concept DOI](https://doi.org/10.5281/zenodo.25131138) · [Build 6 Android APKs and checksums](https://github.com/rithvick18/pH-Lens/releases/tag/v1.0.1-build6) · [Archiving guide](docs/zenodo_archiving.md)
 
@@ -50,12 +50,7 @@ Choose **Compare pH indicator colors** at launch to open the dye-paper workflow.
 
 ## Installation and published Android test APKs
 
-Download a signed APK from the [pH Lens 1.0.0 (build 4) test release](https://github.com/rithvick18/pH-Lens/releases/tag/v1.0.0-build4). Both editions require Android 7.0 or later. They install side by side, and each can update its corresponding build 3 installation.
-
-| App on your phone | Download | SHA-256 |
-| --- | --- | --- |
-| **pH Lens** (offline classroom) | [Classroom APK](https://github.com/rithvick18/pH-Lens/releases/download/v1.0.0-build4/pH-Lens-v1.0.0-build4-classroom.apk) | `256c357e0e8d41ddce47f515c66907ca34d97d19773bc6d95f1ceff68d6f62af` |
-| **pH Lens Research** (optional Gemini checks for approved adults) | [Research APK](https://github.com/rithvick18/pH-Lens/releases/download/v1.0.0-build4/pH-Lens-v1.0.0-build4-research.apk) | `b4509298cf9efa2c1d77ebc101049e8dbaca82f6715b9d071e7c825aecbbaeb0` |
+Download the offline classroom APK from [pH Lens 1.0.1 (build 6)](https://github.com/rithvick18/pH-Lens/releases/tag/v1.0.1-build6). The research APK and checksums are on the same release page.
 
 Both signatures and the bundled license entries were verified. Only the research APK requests internet permission. See the [release checklist](docs/release.md) for physical-device checks.
 
