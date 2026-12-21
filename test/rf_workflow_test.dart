@@ -150,6 +150,192 @@ void main() {
     expect(_rf(lane, lane.bands.single), closeTo(.50, .025));
   });
 
+  test('follows tilted paper edges to a short run and ignores outside ink', () {
+    final photo = img.Image(width: 180, height: 300);
+    img.fill(photo, color: img.ColorRgb8(65, 63, 60));
+    final ink = img.ColorRgb8(80, 40, 45);
+    for (var y = 14; y < 286; y++) {
+      final center = 95 - y ~/ 10;
+      img.drawLine(
+        photo,
+        x1: center - 35,
+        x2: center + 35,
+        y1: y,
+        y2: y,
+        color: img.ColorRgb8(240, 240, 235),
+      );
+    }
+    for (final y in [175, 250]) {
+      final center = 95 - y ~/ 10;
+      img.drawLine(
+        photo,
+        x1: center - 32,
+        x2: center + 32,
+        y1: y - 3,
+        y2: y + 3,
+        thickness: 2,
+        color: ink,
+      );
+    }
+    img.fillCircle(photo, x: 70, y: 250, radius: 9, color: ink);
+    img.fillCircle(photo, x: 74, y: 212, radius: 6, color: ink);
+    img.fillCircle(photo, x: 145, y: 202, radius: 8, color: ink);
+    final lane = detectRfLanes(photo).single;
+    expect(lane.origin!.x, closeTo(70, 5));
+    expect(lane.origin!.y, closeTo(250, 3));
+    expect(lane.front!.x, closeTo(78, 5));
+    expect(lane.front!.y, closeTo(175, 3));
+    expect(_rf(lane, lane.bands.single), closeTo(.51, .04));
+  });
+
+  test(
+    'keeps the band next to the deposit across rotations and JPEG encoding',
+    () {
+      final photo = _shortRun(img.ColorRgb8(139, 31, 69));
+      for (final angle in [0, 90, 180, 270, -7, 7]) {
+        final rotated = img.copyRotate(photo, angle: angle);
+        for (final image in [
+          rotated,
+          img.decodeJpg(img.encodeJpg(rotated, quality: 80))!,
+        ]) {
+          final lane = detectRfLanes(image).single;
+          expect(
+            _rf(lane, lane.bands.single),
+            closeTo(.25, .03),
+            reason: 'angle $angle',
+          );
+        }
+      }
+    },
+  );
+
+  test(
+    'requires manual confirmation for a faint stain in either orientation',
+    () {
+      final photo = _shortRun(img.ColorRgb8(227, 226, 221));
+      final reference = detectRfLanes(photo).single;
+      for (final angle in [0, 90, 180, 270]) {
+        final lane = detectRfLanes(img.copyRotate(photo, angle: angle)).single;
+        expect(lane.bands, isEmpty);
+        double along(RfPoint point) => switch (angle) {
+          90 => photo.height - point.x,
+          180 => photo.height - point.y,
+          270 => point.x,
+          _ => point.y,
+        };
+        expect(along(lane.origin!), closeTo(reference.origin!.y, .01));
+        expect(along(lane.front!), closeTo(reference.front!.y, .01));
+      }
+    },
+  );
+
+  test(
+    'reads margin ticks only with a baseline, deposit and pigment streak',
+    () {
+      final figure = img.Image(width: 320, height: 360);
+      img.fill(figure, color: img.ColorRgb8(225, 225, 225));
+      final ink = img.ColorRgb8(50, 50, 50);
+      for (final y in [50, 100, 300]) {
+        img.drawLine(figure, x1: 268, x2: 295, y1: y, y2: y, color: ink);
+      }
+      expect(detectRfPhoto(figure).annotation, isNull);
+      img.drawLine(
+        figure,
+        x1: 20,
+        x2: 266,
+        y1: 300,
+        y2: 300,
+        color: img.ColorRgb8(195, 195, 195),
+      );
+      img.fillCircle(figure, x: 152, y: 300, radius: 6, color: ink);
+      expect(detectRfPhoto(figure).annotation, isNull);
+      img.drawLine(
+        figure,
+        x1: 152,
+        x2: 152,
+        y1: 110,
+        y2: 290,
+        thickness: 14,
+        color: img.ColorRgb8(230, 191, 125),
+      );
+      final result = detectRfPhoto(figure);
+      expect(result.annotation, RfAnnotation.ticks);
+      final lane = result.lanes.single;
+      expect(_rf(lane, lane.bands.single), closeTo(.8, .01));
+    },
+  );
+
+  test('uses independently marked boundaries above the leader arrows', () {
+    final figure = img.Image(width: 440, height: 500);
+    img.fill(figure, color: img.ColorRgb8(234, 234, 234));
+    final ink = img.ColorRgb8(12, 16, 20);
+    for (final y in [70, 195, 292, 420]) {
+      img.drawLine(
+        figure,
+        x1: 165,
+        x2: 294,
+        y1: y,
+        y2: y,
+        thickness: 3,
+        color: ink,
+      );
+    }
+    img.fillCircle(
+      figure,
+      x: 111,
+      y: 420,
+      radius: 11,
+      color: img.ColorRgb8(86, 40, 20),
+    );
+    expect(detectRfPhoto(figure).annotation, isNull);
+    for (final y in [70, 140, 245]) {
+      for (var x = 70; x < 156; x += 15) {
+        img.drawLine(
+          figure,
+          x1: x,
+          x2: x + 10,
+          y1: y,
+          y2: y,
+          thickness: 3,
+          color: img.ColorRgb8(132, 132, 132),
+        );
+      }
+    }
+    final result = detectRfPhoto(figure);
+    expect(result.annotation, RfAnnotation.boundaries);
+    final lane = result.lanes.single;
+    expect(lane.bands, hasLength(2));
+    expect(_rf(lane, lane.bands.first), closeTo(.5, .02));
+    expect(_rf(lane, lane.bands.last), closeTo(.8, .02));
+  });
+
+  test('never measures across a row of separate upright papers', () {
+    final photo = img.Image(width: 480, height: 360);
+    for (var x = 20; x < 460; x += 110) {
+      img.fillRect(
+        photo,
+        x1: x,
+        x2: x + 106,
+        y1: 48,
+        y2: 284,
+        color: img.ColorRgb8(220, 220, 210),
+      );
+      img.fillCircle(
+        photo,
+        x: x + 54,
+        y: 135,
+        radius: 8,
+        color: img.ColorRgb8(180, 70, 60),
+      );
+    }
+    final detection = detectRfPhoto(photo);
+    expect(detection.lanes, isEmpty);
+    final axis = detection.starterAxis!;
+    expect(axis.origin.x, closeTo(axis.front.x, 4));
+    expect(axis.origin.y, greaterThan(axis.front.y));
+    expect(axis.origin.x, inInclusiveRange(160, 210));
+  });
+
   test('reads a sideways strip with its start at either end', () {
     final strip = _sidewaysStrip();
     for (final (image, originX, frontX) in [
@@ -473,6 +659,39 @@ void main() {
 
 double? _rf(DetectedRfLane lane, RfPoint band) =>
     calculateRf(origin: lane.origin!, front: lane.front!, band: band);
+
+img.Image _shortRun(img.ColorRgb8 band) {
+  final photo = img.Image(width: 180, height: 320);
+  img.fill(photo, color: img.ColorRgb8(70, 70, 70));
+  img.fillRect(
+    photo,
+    x1: 48,
+    y1: 14,
+    x2: 132,
+    y2: 306,
+    color: img.ColorRgb8(243, 242, 237),
+  );
+  for (final y in [185, 265]) {
+    img.drawLine(
+      photo,
+      x1: 49,
+      y1: y,
+      x2: 131,
+      y2: y,
+      color: img.ColorRgb8(100, 100, 100),
+      thickness: 2,
+    );
+  }
+  img.fillCircle(
+    photo,
+    x: 90,
+    y: 265,
+    radius: 10,
+    color: img.ColorRgb8(139, 31, 69),
+  );
+  img.fillCircle(photo, x: 90, y: 245, radius: 6, color: band);
+  return photo;
+}
 
 img.Image _sidewaysStrip({bool marked = true}) {
   final photo = img.Image(width: 480, height: 360);

@@ -58,8 +58,11 @@ def main():
             "Unexpected minimum Android version or debuggable APK")
     permissions = set(re.findall(r"^uses-permission[^:]*: name='([^']+)'", manifest, re.M))
     require(("android.permission.INTERNET" in permissions) == research, "Wrong internet permission")
-    require("android.permission.RECORD_AUDIO" not in permissions and "android.permission.CAMERA" in permissions,
-            "Unexpected camera or microphone permissions")
+    forbidden = {f"android.permission.{name}" for name in (
+        "RECORD_AUDIO", "READ_PHONE_STATE", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"
+    )}
+    require("android.permission.CAMERA" in permissions, "Missing camera permission")
+    require(not permissions & forbidden, f"Unexpected permissions: {permissions & forbidden}")
     with ZipFile(args.apk) as apk:
         require(not any(Path(n).name.startswith(".env") or n.endswith((".jks", ".keystore"))
                         or Path(n).name == "key.properties" for n in apk.namelist()), "Private file in APK")

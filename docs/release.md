@@ -23,7 +23,7 @@ Classroom uses `io.github.rithvick18.ph_analyzer`. Research uses `io.github.rith
 
 ```sh
 export PH_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.1.0"
-bash tool/build_signed_apks.sh --tag v1.0.1-build6
+bash tool/build_signed_apks.sh --tag v1.0.2-build7
 ```
 
 The command builds each edition separately, verifies its signature and manifest using apksigner and aapt, compares the packaged assets to the source, checks the bundled notices and creates SHA256SUMS beside the APKs under local-release/. It requires an unused output directory and the historical signer. A fresh rebuild can have different binary hashes. Retain the exact approved files for distribution.

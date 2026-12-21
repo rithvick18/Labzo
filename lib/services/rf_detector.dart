@@ -3,6 +3,10 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+part 'rf_figure.dart';
+
+enum RfAnnotation { boundaries, ticks }
+
 typedef RfPoint = ({double x, double y});
 typedef DetectedRfLane = ({
   RfPoint? origin,
@@ -13,6 +17,7 @@ typedef RfStarterAxis = ({RfPoint origin, RfPoint front});
 typedef RfDetection = ({
   List<DetectedRfLane> lanes,
   RfStarterAxis? starterAxis,
+  RfAnnotation? annotation,
 });
 
 List<DetectedRfLane> detectRfLanes(img.Image photo) =>
@@ -26,8 +31,12 @@ RfDetection detectRfPhoto(img.Image photo) {
   final width = (photo.width * scale).round();
   final height = (photo.height * scale).round();
   if (math.min(width, height) < 32) {
-    return (lanes: const [], starterAxis: null);
+    return (lanes: const [], starterAxis: null, annotation: null);
   }
+  // Inspect fine print and ticks before reducing the photo for spot detection.
+  final figure = _readAnnotatedFigure(photo);
+  if (figure != null) return figure;
+
   final image = longestSide > maxDimension
       ? img.copyResize(
           photo,
@@ -41,59 +50,99 @@ RfDetection detectRfPhoto(img.Image photo) {
     y: (point.y + .5) * photo.height / height,
   );
 
-  final pixels = _Pixels(image);
-  final strip = width >= height * 1.12 ? _findHorizontalStrip(pixels) : null;
-  if (strip != null) {
-    final inset = math.max(1, (strip.bottom - strip.top) ~/ 16);
-    final top = strip.top + inset;
-    final crop = img.copyCrop(
-      image,
-      x: 0,
-      y: top,
-      width: width,
-      height: strip.bottom - top - inset,
-    );
-    final ink = _findEndSpot(_Pixels(crop));
-    final originOnRight = ink == null || ink >= width / 2;
-    final upright = _Pixels(
-      img.copyRotate(crop, angle: originOnRight ? 90 : -90),
-    );
-    final originY = ink == null
-        ? null
-        : (originOnRight ? ink : width - 1 - ink);
-    RfPoint fromStrip(RfPoint point) => originOnRight
-        ? toPhoto((x: point.y, y: top + crop.height - 1 - point.x))
-        : toPhoto((x: width - 1 - point.y, y: top + point.x));
-    final middle = upright.middleX;
-    final starter = (
-      origin: fromStrip((x: middle, y: originY ?? width * .85)),
-      front: fromStrip((x: middle, y: width * .15)),
-    );
-    final (origin, front) = _findReferenceLines(upright);
-    // A sideways strip has no inherent up direction. Use an end spot to
-    // corroborate the origin, and require both marks before looking for bands.
-    if (originY == null ||
-        origin == null ||
-        front == null ||
-        (origin.centerY - originY).abs() > width * .05 ||
-        !_followsStrip(origin, front, upright.width)) {
-      return (lanes: const [], starterAxis: starter);
+  final sideways = width > height;
+  if (sideways) {
+    final axis = _uprightStripRow(_Pixels(image));
+    if (axis != null) {
+      return (
+        lanes: const [],
+        starterAxis: (origin: toPhoto(axis.origin), front: toPhoto(axis.front)),
+        annotation: null,
+      );
     }
-    return (
-      lanes: _detectLanes(
-        upright,
-        fromStrip,
-        origin: origin,
-        front: front,
-        narrowStrip: true,
-      ),
-      starterAxis: starter,
-    );
   }
+  final portrait = sideways ? img.copyRotate(image, angle: 90) : image;
+  final pixels = _Pixels(portrait);
+  final paper = _findPaper(pixels);
+  if (paper == null) {
+    return _readPlate(sideways ? _Pixels(image) : pixels, toPhoto);
+  }
+
+  // Align the sample end before the final crop. Rotating a previously
+  // cropped strip can shift its edges and change weak band candidates.
+  final narrow = paper.image.width < paper.image.height * .48;
+  var project = paper.toImage;
+  var aligned = _Pixels(paper.image);
+  var seed = narrow ? _sourceSpot(aligned) : null;
+  var reversed = false;
+  if (seed != null && seed.y < aligned.height / 2) {
+    final rotated = _findPaper(_Pixels(img.copyRotate(portrait, angle: 180)));
+    if (rotated != null) {
+      project = rotated.toImage;
+      aligned = _Pixels(rotated.image);
+      seed = _sourceSpot(aligned);
+      reversed = true;
+    }
+  }
+
+  RfPoint fromPaper(RfPoint point) {
+    final mapped = project(point);
+    final x = reversed ? portrait.width - 1 - mapped.x : mapped.x;
+    final y = reversed ? portrait.height - 1 - mapped.y : mapped.y;
+    return toPhoto(sideways ? (x: y, y: height - 1 - x) : (x: x, y: y));
+  }
+
+  if (!narrow) return _readPlate(aligned, fromPaper);
+  final result = _readStrip(aligned, seed, fromPaper);
+  if (result.lanes.isEmpty || result.lanes.first.origin == null) {
+    // A caption or the side of one strip can win the edge vote in a
+    // multi-sample photo. Look for aligned deposits in the original frame
+    // before suggesting a sideways lane or using a single partial strip.
+    final row = _sampleRow(sideways ? _Pixels(image) : pixels, toPhoto);
+    if (row != null) return row;
+  }
+  return result;
+}
+
+RfDetection? _sampleRow(_Pixels pixels, RfPoint Function(RfPoint) toPhoto) {
+  final spots = _findSpots(pixels, origin: null, front: null);
+  final deposits = spots.where((s) => s.y > pixels.height * .70).toList()
+    ..sort((a, b) => a.x.compareTo(b.x));
+  if (deposits.length < 2 ||
+      deposits.last.x - deposits.first.x < pixels.width * .30) {
+    return null;
+  }
+  final center = deposits.reduce(
+    (a, b) =>
+        (a.x - pixels.middleX).abs() < (b.x - pixels.middleX).abs() ? a : b,
+  );
+  if (deposits.any((s) => (s.y - center.y).abs() > pixels.height * .04)) {
+    return null;
+  }
+
+  // Keep the inferred axis editable. A row of spots cannot establish
+  // where the solvent stopped.
+  final bands = spots.where(
+    (s) =>
+        (s.x - center.x).abs() < pixels.width * .08 &&
+        s.y < center.y - pixels.height * .08,
+  );
+  return (
+    lanes: [(origin: null, front: null, bands: bands.map(toPhoto).toList())],
+    starterAxis: (
+      origin: toPhoto(center),
+      front: toPhoto((x: center.x, y: pixels.height * .15)),
+    ),
+    annotation: null,
+  );
+}
+
+RfDetection _readPlate(_Pixels pixels, RfPoint Function(RfPoint) toPhoto) {
   final (origin, front) = _findReferenceLines(pixels);
   return (
     lanes: _detectLanes(pixels, toPhoto, origin: origin, front: front),
     starterAxis: null,
+    annotation: null,
   );
 }
 
@@ -102,14 +151,8 @@ List<DetectedRfLane> _detectLanes(
   RfPoint Function(RfPoint) toPhoto, {
   required _ReferenceLine? origin,
   required _ReferenceLine? front,
-  bool narrowStrip = false,
 }) {
-  var spots = _findSpots(
-    pixels,
-    origin: origin,
-    front: front,
-    narrowStrip: narrowStrip,
-  );
+  var spots = _findSpots(pixels, origin: origin, front: front);
   if (origin == null && front != null) {
     origin = _findDottedOrigin(pixels, front, spots);
     if (origin != null) {
@@ -153,98 +196,247 @@ List<DetectedRfLane> _detectLanes(
   ];
 }
 
-bool _followsStrip(_ReferenceLine origin, _ReferenceLine front, int breadth) {
-  final meanSlope = (origin.slope + front.slope) / 2;
-  final distance = origin.centerY - front.centerY;
-  // Oblique creases and shadows can look like cross-strip marks. A measured
-  // lane normal to both marks should stay near the strip's long axis.
-  return (meanSlope * distance).abs() <= breadth * .2;
-}
+// A long paper edge must be visible at many positions along the run.
+// Cap each vote so a few high-contrast ink strokes cannot dominate.
+typedef _Edge = ({int position, double slope, double score});
 
-({int top, int bottom})? _findHorizontalStrip(_Pixels pixels) {
-  final _Pixels(:width, :height, :red, :green, :blue) = pixels;
-  // A median across the frame keeps handwriting, spots, and glare from
-  // voting as the long edges. RGB steps also work under colored UV light.
-  const samples = 25;
-  final columns = [
-    for (var i = 0; i < samples; i++)
-      (width * (.12 + .76 * i / (samples - 1))).round(),
-  ];
-  final radius = (height * .011).round().clamp(2, 5);
-  final minThickness = math.max(24, (width * .09).round());
-  final maxThickness = (width * .33).round();
-  ({int top, int bottom})? strip;
-  var best = 0.0;
-  for (final channel in [red, green, blue]) {
-    final profile = [
-      for (var y = 0; y < height; y++)
-        ([for (final x in columns) channel[y * width + x]]
-          ..sort())[samples ~/ 2],
-    ];
-    final edges = <({int row, double strength})>[];
-    for (var y = radius * 2; y < height - radius * 2; y++) {
-      final step = profile[y + radius] - profile[y - radius];
-      final drift =
-          profile[y + 2 * radius] -
-          profile[y + radius] +
-          profile[y - radius] -
-          profile[y - 2 * radius];
-      final sharpness = step - drift;
-      if (step.abs() >= 7 && sharpness.abs() >= 6 && step * sharpness > 0) {
-        edges.add((row: y, strength: sharpness.toDouble()));
+List<_Edge> _paperEdges(_Pixels pixels, {required bool vertical}) {
+  final length = vertical ? pixels.height : pixels.width;
+  final breadth = vertical ? pixels.width : pixels.height;
+  final stride = vertical ? 1 : pixels.width;
+  final samples = math.min(41, length ~/ 2);
+  final best = List<_Edge?>.filled(breadth, null);
+  final channels = [pixels.red, pixels.green, pixels.blue];
+  final rows = <({double offset, List<({int x, int strength})> edges})>[];
+  for (var i = 0; i < samples; i++) {
+    final along = (length * (.12 + .76 * i / (samples - 1))).round();
+    final start = vertical ? along * pixels.width : along;
+    final edges = <({int x, int strength})>[];
+    for (var x = 2; x < breadth - 2; x++) {
+      final index = start + x * stride;
+      var strength = 0;
+      for (final channel in channels) {
+        final left = channel[index - 2 * stride];
+        final right = channel[index + 2 * stride];
+        final center = channel[index];
+        strength = math.max(
+          strength,
+          math.max((left - right).abs(), ((left + right) ~/ 2 - center).abs()),
+        );
+      }
+      if (strength >= 7) edges.add((x: x, strength: math.min(120, strength)));
+    }
+    rows.add((offset: along - (length - 1) / 2, edges: edges));
+  }
+  final steps = (length * .12).ceil();
+  for (var step = -steps; step <= steps; step++) {
+    final slope = step / length * 2;
+    final votes = Float32List(breadth);
+    final support = Int32List(breadth);
+    for (final row in rows) {
+      final shift = (row.offset * slope).round();
+      for (final edge in row.edges) {
+        final position = edge.x - shift;
+        if (position < 0 || position >= breadth) continue;
+        votes[position] += edge.strength;
+        support[position]++;
       }
     }
-    for (final (i, top) in edges.indexed) {
-      for (var j = i + 1; j < edges.length; j++) {
-        final bottom = edges[j];
-        final thickness = bottom.row - top.row;
-        if (thickness > maxThickness) break;
-        if (thickness < minThickness || top.strength * bottom.strength >= 0) {
-          continue;
-        }
-        final first = top.strength.abs(), second = bottom.strength.abs();
-        final score =
-            math.min(first, second) +
-            .2 * math.min(35, math.max(first, second));
-        if (score > best) {
-          strip = (top: top.row, bottom: bottom.row);
-          best = score;
-        }
+    for (var x = 0; x < breadth; x++) {
+      if (support[x] < samples * .62) continue;
+      final score = votes[x] / samples - slope.abs();
+      if (score > (best[x]?.score ?? 0)) {
+        best[x] = (position: x, slope: slope, score: score);
       }
     }
   }
-  return strip;
+  return best.whereType<_Edge>().toList()
+    ..sort((a, b) => b.score.compareTo(a.score));
 }
 
-double? _findEndSpot(_Pixels strip) {
-  final _Pixels(:width, :height, :lightness) = strip;
-  final center = height ~/ 2;
-  final half = math.max(2, height ~/ 9);
-  final light = _boxBlur(lightness, width, height, radiusX: 3, radiusY: half);
-  final radius = math.max(8, (height * .44).round());
-  ({int x, double contrast}) strongest(int start, int end) {
-    var peak = (x: start, contrast: 0.0);
-    for (
-      var x = math.max(start, radius);
-      x < math.min(end, width - radius);
-      x++
-    ) {
-      final index = center * width + x;
-      final contrast =
-          math.min(light[index - radius], light[index + radius]) - light[index];
-      if (contrast > peak.contrast) peak = (x: x, contrast: contrast);
+// In a row of separate papers, the seams can look like reference lines
+// after rotation. Never measure across them. Suggest one upright strip for
+// review when at least three similar widths span most of the photograph.
+RfStarterAxis? _uprightStripRow(_Pixels pixels) {
+  final edges = <_Edge>[];
+  for (final edge in _paperEdges(pixels, vertical: true)) {
+    // Suppress weaker texture edges between the main seams.
+    if (edge.score < 18 ||
+        (edges.isNotEmpty && edge.score < edges.first.score * .35)) {
+      break;
     }
-    return peak;
+    if (edges.every(
+      (e) => (edge.position - e.position).abs() > pixels.width * .08,
+    )) {
+      edges.add(edge);
+    }
+  }
+  edges.sort((a, b) => a.position.compareTo(b.position));
+  for (var i = 0; i + 3 < edges.length; i++) {
+    final row = edges.sublist(i, i + 4);
+    final spacing = (row.last.position - row.first.position) / 3;
+    if (spacing < pixels.width * .18 || spacing > pixels.height * .55) continue;
+    if (row.indexed.any((pair) {
+      final (j, edge) = pair;
+      return (edge.position - row.first.position - j * spacing).abs() >
+              spacing * .15 ||
+          (edge.slope - row[1].slope).abs() > .10;
+    })) {
+      continue;
+    }
+    final x = (row[1].position + row[2].position) / 2;
+    final slope = (row[1].slope + row[2].slope) / 2;
+    final offset = pixels.height * .25;
+    return (
+      origin: (x: x + offset * slope, y: pixels.height * .75),
+      front: (x: x - offset * slope, y: pixels.height * .25),
+    );
+  }
+  return null;
+}
+
+typedef _Paper = ({img.Image image, RfPoint Function(RfPoint) toImage});
+
+_Paper? _findPaper(_Pixels photo) {
+  final sides = _paperEdges(photo, vertical: true);
+  if (sides.isEmpty) return null;
+  final first = sides.first;
+  final second = sides
+      .where(
+        (edge) =>
+            (edge.position - first.position).abs() >=
+                math.max(24, photo.height * .09) &&
+            (edge.slope - first.slope).abs() < .065,
+      )
+      .firstOrNull;
+  if (second == null) return null;
+  final slope = (first.slope + second.slope) / 2;
+  final center = (first.position + second.position) / 2;
+  final breadth = (first.position - second.position).abs();
+  final inset = math.max(3, (breadth * .055).round());
+  final width = breadth - 2 * inset;
+  final height = photo.height;
+  // Follow the side edges and sample perpendicular to them. Keep the
+  // inverse transform for placing the measurements on the original photo.
+  RfPoint project(double x, double y) {
+    final offset = x - (width - 1) / 2;
+    return (
+      x: center + offset + slope * (y - (height - 1) / 2),
+      y: y - slope * offset,
+    );
   }
 
-  final left = strongest((width * .08).round(), (width * .30).round());
-  final right = strongest((width * .70).round(), (width * .92).round());
-  final (spot, other) = left.contrast > right.contrast
-      ? (left, right)
-      : (right, left);
-  return spot.contrast >= 15 && spot.contrast > other.contrast * 1.5
-      ? spot.x.toDouble()
+  final aligned = img.Image(width: width, height: height);
+  for (final pixel in aligned) {
+    final point = project(pixel.x.toDouble(), pixel.y.toDouble());
+    final index =
+        point.y.round().clamp(0, height - 1) * photo.width +
+        point.x.round().clamp(0, photo.width - 1);
+    pixel.setRgb(photo.red[index], photo.green[index], photo.blue[index]);
+  }
+  final ends = _paperEdges(
+    _Pixels(aligned),
+    vertical: false,
+  ).where((edge) => edge.slope.abs() <= .12);
+  final top = ends.where((edge) => edge.position < height * .12).firstOrNull;
+  final bottom = ends.where((edge) => edge.position > height * .88).firstOrNull;
+  final start = top == null ? 0 : top.position + 3;
+  final end = bottom == null ? height : bottom.position - 3;
+  return (
+    image: img.copyCrop(
+      aligned,
+      x: 0,
+      y: start,
+      width: width,
+      height: end - start,
+    ),
+    toImage: (point) => project(point.x, point.y + start),
+  );
+}
+
+// A deposited sample covers a patch near one end. Compare its interior
+// with both margins on the same row to suppress lines and handwriting.
+RfPoint? _sourceSpot(_Pixels paper) {
+  final _Pixels(:width, :height, :lightness) = paper;
+  final radius = math.max(2, width ~/ 12);
+  final blurred = _boxBlur(
+    lightness,
+    width,
+    height,
+    radiusX: radius,
+    radiusY: radius,
+  );
+  ({double contrast, RfPoint point}) endSpot(int start, int end) {
+    var best = (contrast: 0.0, point: (x: 0.0, y: 0.0));
+    for (var y = start; y < end; y++) {
+      final row = y * width;
+      final background = math.min(
+        blurred[row + radius],
+        blurred[row + width - 1 - radius],
+      );
+      for (var x = width ~/ 4; x < width * .75; x++) {
+        final contrast = background - blurred[row + x];
+        if (contrast > best.contrast) {
+          best = (
+            contrast: contrast,
+            point: (x: x.toDouble(), y: y.toDouble()),
+          );
+        }
+      }
+    }
+    return best;
+  }
+
+  final top = endSpot((height * .05).round(), (height * .24).round());
+  final bottom = endSpot((height * .76).round(), (height * .95).round());
+  final (best, other) = top.contrast > bottom.contrast
+      ? (top, bottom)
+      : (bottom, top);
+  return best.contrast >= 14 && best.contrast > other.contrast * 1.35
+      ? best.point
       : null;
+}
+
+RfDetection _readStrip(
+  _Pixels strip,
+  RfPoint? seed,
+  RfPoint Function(RfPoint) toPhoto,
+) {
+  final width = strip.width;
+  final height = strip.height;
+
+  final seedY = seed?.y;
+  final (origin, front) = _findReferenceLines(
+    strip,
+    strip: true,
+    sourceY: seedY,
+  );
+  final x = seed?.x ?? strip.middleX;
+  final base = origin?.yAt(x) ?? seedY ?? height * .85;
+  final starter = (
+    origin: toPhoto((x: x, y: base)),
+    front: toPhoto((x: x, y: front?.yAt(x) ?? height * .15)),
+  );
+  if (origin == null && front == null) {
+    return (lanes: const [], starterAxis: starter, annotation: null);
+  }
+  final bands = origin == null || front == null
+      ? <RfPoint>[]
+      : _findSpots(strip, origin: origin, front: front, narrowStrip: true)
+            .where((spot) => (spot.x - x).abs() < width * .2)
+            .map(toPhoto)
+            .toList();
+  return (
+    lanes: [
+      (
+        origin: origin == null ? null : starter.origin,
+        front: front == null ? null : starter.front,
+        bands: bands,
+      ),
+    ],
+    starterAxis: starter,
+    annotation: null,
+  );
 }
 
 class _Pixels {
@@ -286,7 +478,11 @@ class _ReferenceLine {
   double yAt(num x) => centerY + slope * (x - middleX);
 }
 
-(_ReferenceLine?, _ReferenceLine?) _findReferenceLines(_Pixels pixels) {
+(_ReferenceLine?, _ReferenceLine?) _findReferenceLines(
+  _Pixels pixels, {
+  bool strip = false,
+  double? sourceY,
+}) {
   final _Pixels(:width, :height, :lightness, :middleX) = pixels;
   final insetX = (width * .11).ceil();
   final insetY = (height * .055).ceil();
@@ -337,7 +533,7 @@ class _ReferenceLine {
       shifts[i] = (slope * (columns[i] - middleX)).round();
     }
     for (var y = insetY; y < height * .94; y++) {
-      if (y >= height * .41 && y <= height * .62) continue;
+      if (!strip && y >= height * .41 && y <= height * .62) continue;
       support.fillRange(0, segments, 0);
       var totalSupport = 0;
       var strength = 0.0;
@@ -346,7 +542,7 @@ class _ReferenceLine {
         if (row <= flank || row >= height - flank - 1) continue;
         final contrast = _ridgeAt(ridge, row * width + columns[i], width);
         // Break ties between strong ridges in favor of their centers.
-        strength += math.min(contrast, 10) + .02 * math.min(contrast, 30);
+        strength += math.min(contrast, 10) + .02 * math.min(contrast, 120);
         if (contrast >= 1.4) {
           totalSupport++;
           support[segmentOf[i]]++;
@@ -374,6 +570,50 @@ class _ReferenceLine {
     )) {
       lines.add(candidate);
     }
+  }
+
+  if (strip) {
+    // The source spot fixes the direction and constrains the baseline.
+    // A front may be close to the baseline on a short development.
+    final origin = lines
+        .where(
+          (line) =>
+              line.centerY > height * .7 &&
+              line.slope.abs() < .16 &&
+              (sourceY == null ||
+                  (line.centerY - sourceY).abs() < height * .06),
+        )
+        .firstOrNull;
+    final base = origin?.centerY ?? sourceY;
+    if (base == null) return (null, null);
+    final fronts = lines
+        .where((line) {
+          if (line.centerY > base - height * .13 ||
+              line.slope.abs() > .2 ||
+              line.score < 4) {
+            return false;
+          }
+          // Handwriting can resemble a line after blurring. Reject repeated
+          // strokes crossing the candidate in the unsmoothed image.
+          var crossings = 0;
+          for (final x in columns) {
+            final y = line.yAt(x).round();
+            if (y < flank || y >= height - flank) continue;
+            final index = y * width + x;
+            final shoulder = math.min(
+              lightness[index - flank * width],
+              lightness[index + flank * width],
+            );
+            if (lightness[index] - shoulder > 20) crossings++;
+          }
+          return crossings <= columns.length * .15;
+        })
+        .take(2)
+        .toList();
+    if (fronts.length == 2 && fronts.last.score >= fronts.first.score * .9) {
+      return (origin, null);
+    }
+    return (origin, fronts.firstOrNull);
   }
 
   final pairs =
@@ -503,7 +743,11 @@ List<RfPoint> _findSpots(
   final score = Float32List(width * height);
   final rx = math.max(5, (width * (narrowStrip ? .16 : .09)).round());
   final ry = math.max(3, (height * .018).round()) * width;
-  final verticalRadius = math.max(4, (height * .075).round());
+  // On a short run, a height-based sample can fall inside the source
+  // deposit. Compare with nearby paper on the scale of the strip width.
+  final verticalRadius = narrowStrip
+      ? math.max(4, width ~/ 7)
+      : math.max(4, (height * .075).round());
   final blurRadius = (width * .018).round().clamp(1, 5);
   final fluorescentGreen = _hasGreenBackground(pixels);
   final rawChannels = fluorescentGreen ? [green] : [red, green, blue];
@@ -519,7 +763,9 @@ List<RfPoint> _findSpots(
   ];
   final texture = _backgroundTexture(pixels, rawChannels, channels);
   final minContrast = math.max(fluorescentGreen ? 5.0 : 7.0, texture * 1.8);
-  final minPeak = math.max(fluorescentGreen ? 10.0 : 13.0, texture * 5.5);
+  // A faint, diffuse stain on a narrow strip needs manual confirmation.
+  final peakFloor = narrowStrip ? 22.0 : (fluorescentGreen ? 10.0 : 13.0);
+  final minPeak = math.max(peakFloor, texture * 5.5);
   final marginX = math.max(rx, (width * .13).ceil());
   final marginY = math.max(verticalRadius, (height * .08).ceil());
   final originMargin = math.max(5.0, height * .023);
@@ -549,9 +795,20 @@ List<RfPoint> _findSpots(
           math.max(channel[left], channel[right]),
           math.max(above, below),
         );
+        // When the reference sample lands on the start deposit, use the
+        // lightest paper in the gap. This keeps the lower half of a nearby
+        // dark band from being clipped and pulling its centroid upward.
+        var lowerPaper = bottom;
+        if (narrowStrip &&
+            origin != null &&
+            origin.yAt(x) - y < 3 * verticalRadius) {
+          for (var step = 2; step < verticalRadius; step++) {
+            lowerPaper = math.max(lowerPaper, channel[index + step * width]);
+          }
+        }
         final dark = math.min(
           low - center,
-          2 * (math.min(top, bottom) - center),
+          2 * (math.min(top, lowerPaper) - center),
         );
         final bright = math.min(
           center - high,

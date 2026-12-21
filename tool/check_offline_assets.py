@@ -24,7 +24,8 @@ if len(sys.argv) > 1:
     assert merged.exists(), 'Build the release before checking its merged permissions'
     names = [p.get('{http://schemas.android.com/apk/res/android}name') for p in ET.parse(merged).findall('uses-permission')]
     assert 'android.permission.INTERNET' not in names, 'Dependency restored internet permission'
-    assert 'android.permission.RECORD_AUDIO' not in names, 'Dependency restored microphone permission'
+    for permission in ('RECORD_AUDIO', 'READ_PHONE_STATE', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE'):
+        assert f'android.permission.{permission}' not in names, f'Dependency restored {permission}'
     with zipfile.ZipFile(sys.argv[1]) as bundle:
         assert not any(Path(n).name == '.env' for n in bundle.namelist()), 'Secret asset in release bundle'
 print('Offline asset checks passed')

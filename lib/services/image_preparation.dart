@@ -22,7 +22,10 @@ PreparedImagePixels prepareImagePixels(String path) =>
     return (photo: photo, detection: detectRfPhoto(image));
   } catch (error) {
     Diagnostics.record('chromatogram detection', error);
-    return (photo: photo, detection: (lanes: const [], starterAxis: null));
+    return (
+      photo: photo,
+      detection: (lanes: const [], starterAxis: null, annotation: null),
+    );
   }
 }
 
