@@ -20,7 +20,7 @@ for edition in classroom research; do
     research=true
   fi
   flutter build apk --release --no-pub --dart-define="PH_GEMINI_RESEARCH=$research"
-  apk="$stage/pH-Lens-$tag-$edition.apk"
+  apk="$stage/Labzo-$tag-$edition.apk"
   cp build/app/outputs/flutter-apk/app-release.apk "$apk"
   python3 tool/check_release.py --apk "$apk" --edition "$edition" --build-tools "$PH_BUILD_TOOLS"
 done

@@ -47,7 +47,7 @@ class MeasurementApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'pH Lens',
+      title: 'Labzo',
       debugShowCheckedModeBanner: false,
       theme: _theme(),
       themeMode: ThemeMode.light,

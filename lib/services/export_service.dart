@@ -142,7 +142,7 @@ class ExportService {
     final pdfImage = pw.MemoryImage(img.encodeJpg(image, quality: 85));
     final doc = pw.Document(
       title: 'Unvalidated pH estimate',
-      author: 'pH Lens',
+      author: 'Labzo',
     );
     pw.Widget line(String label, String value) => pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 6),

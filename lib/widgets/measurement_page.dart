@@ -35,7 +35,7 @@ class MeasurementPage extends StatelessWidget {
                     SvgPicture.asset('assets/logo.svg', width: 24, height: 30),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text('pH Lens', style: theme.textTheme.titleLarge),
+                      child: Text('Labzo', style: theme.textTheme.titleLarge),
                     ),
                     ?action,
                   ],

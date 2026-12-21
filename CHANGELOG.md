@@ -1,6 +1,8 @@
 # Release history
 
-## pH Lens 1.0.2 (build 7) — release candidate
+## Labzo 1.1.0 (build 7) — release candidate
+
+pH Lens is now Labzo. The Android editions appear as Labzo and Labzo Research and retain their existing application IDs.
 
 The Rf calculator aligns narrow strips to the paper edges, checks for bands close to the sample deposit and separates marker labels. Faint bands require manual placement. Both Android editions exclude legacy phone-state and external-storage permissions.
 
@@ -20,4 +22,4 @@ Commit `f169290` adopted the light theme on Android and iOS. The project CI pass
 
 ## 1.0.0 (build 4) — public Android test release
 
-The signed classroom and research APKs accompanied commit `33cc757`. The app provided offline license notices, a privacy policy and citation instructions. [GitHub release and downloads](https://github.com/rithvick18/pH-Lens/releases/tag/v1.0.0-build4)
+The signed classroom and research APKs accompanied commit `33cc757`. The app provided offline license notices, a privacy policy and citation instructions. [GitHub release and downloads](https://github.com/rithvick18/Labzo/releases/tag/v1.0.0-build4)
