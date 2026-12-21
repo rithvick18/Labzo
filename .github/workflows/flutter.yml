@@ -47,7 +47,7 @@ jobs:
       - name: Install CocoaPods 1.16.2
         run: |
           # Use the CocoaPods version that wrote ios/Podfile.lock.
-          gems="$RUNNER_TEMP/phlens-gems"
+          gems="$RUNNER_TEMP/labzo-gems"
           GEM_HOME="$gems" GEM_PATH="$gems" gem install cocoapods --version 1.16.2 --no-document
           printf 'GEM_HOME=%s\nGEM_PATH=%s\n' "$gems" "$gems" >> "$GITHUB_ENV"
           echo "$gems/bin" >> "$GITHUB_PATH"
@@ -120,6 +120,6 @@ jobs:
           PH_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.1.0" bash tool/build_signed_apks.sh --tag "$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v4
         with:
-          name: pH-Lens-${{ github.ref_name }}
+          name: Labzo-${{ github.ref_name }}
           path: local-release/${{ github.ref_name }}/
           if-no-files-found: error

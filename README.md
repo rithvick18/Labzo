@@ -1,8 +1,8 @@
-# pH Lens
+# Labzo
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131139.svg)](https://doi.org/10.5281/zenodo.25131139)
+[![Labzo concept DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131138.svg)](https://doi.org/10.5281/zenodo.25131138)
 
-A Flutter classroom app for exploring a custom pH-sensitive dye with CIELAB color comparisons. Students compare a selected dye region and same-photo reference paper with known standards. New classroom comparisons do not report a numerical sample pH because the dye and method have not yet been independently validated. ±0.5 pH is a research target, not an established uncertainty.
+Labzo (formerly pH Lens) is a Flutter classroom app for comparing indicator colors in CIELAB and estimating Rf from chromatography images. Students compare a selected dye region and same-photo reference paper with known standards. New classroom comparisons do not report a numerical sample pH because the dye and method have not yet been independently validated. ±0.5 pH is a research target, not an established uncertainty.
 
 The classroom workflow operates offline. An on-device MediaPipe model suggests a dye outline. If it cannot, the student may confirm a tightly drawn dye-only rectangle. Neither selection establishes dye identity. The app requires selection of reference paper and asks the student to confirm that session controls passed. This confirmation records the student's statement and does not verify the controls. Reference and capture checks are provisional.
 
@@ -16,17 +16,17 @@ See the [measurement validation and rigor tracker](docs/measurement_validation.m
 
 ## Source code and institutional development
 
-The complete original source code of the pH Lens application was generated using AI. This declaration covers the application code for both Android builds. Flutter, third-party libraries and the bundled MediaPipe model have their own provenance and licenses.
+The complete original source code of the Labzo application was generated using AI. This declaration covers the application code for both Android builds. Flutter, third-party libraries and the bundled MediaPipe model have their own provenance and licenses.
 
-We invite schools, colleges, universities and research groups to fork, adapt, validate and extend pH Lens. For example, a chemistry department can build a calibration profile for its own indicator, compare blinded samples against independent meter readings and share the protocol and results with the app version, lighting conditions and device models. See the [validation tracker](docs/measurement_validation.md).
+We invite schools, colleges, universities and research groups to fork, adapt, validate and extend Labzo. For example, a chemistry department can build a calibration profile for its own indicator, compare blinded samples against independent meter readings and share the protocol and results with the app version, lighting conditions and device models. See the [validation tracker](docs/measurement_validation.md).
 
 ## Copyright and license
 
-The original pH Lens source code for both the offline classroom build and the Gemini research build is licensed under the [Apache License, Version 2.0](LICENSE). Third-party libraries and the bundled MagicTouch model retain their respective licenses.
+The original Labzo source code for both the offline classroom build and the Gemini research build is licensed under the [Apache License, Version 2.0](LICENSE). Third-party libraries and the bundled MagicTouch model retain their respective licenses.
 
-Copyright © 2026 Rithvick K M, developer and licensor of the original pH Lens application. The developer reports creating the software independently, on personal equipment and time, outside college coursework or assigned research. SNS College of Technology addresses independent development in its [product ownership provisions](https://snsct.org/innovation-startup-policy/).
+Copyright © 2026 Rithvick K M, developer and licensor of the original Labzo application. The developer reports creating the software independently, on personal equipment and time, outside college coursework or assigned research. SNS College of Technology addresses independent development in its [product ownership provisions](https://snsct.org/innovation-startup-policy/).
 
-From **Choose a measurement**, open **About & licenses** for the measurement disclaimer and build information. Under **View licenses**, choose **pH Lens** for the app’s license or a third-party component for its notices. The license texts are available offline.
+From **Choose a measurement**, open **About & licenses** for the measurement disclaimer and build information. Under **View licenses**, choose **Labzo** for the app’s license or a third-party component for its notices. The license texts are available offline.
 
 ## Privacy
 
@@ -34,11 +34,15 @@ The classroom APK processes photos on the device. In the research APK, choosing 
 
 ## Academic citation
 
-Cite the version you actually used. For the first academic software release, use:
+To cite Labzo across all versions, use the Zenodo concept DOI [10.5281/zenodo.25131138](https://doi.org/10.5281/zenodo.25131138).
+
+For reproducible research, cite the specific version you used. If you used pH Lens 1.0.1 (build 6), cite it as follows.
 
 > Rithvick K M. *pH Lens*, Version 1.0.1 (build 6); Zenodo, 2026. DOI: [10.5281/zenodo.25131139](https://doi.org/10.5281/zenodo.25131139).
 
-Record the edition and calibration profile in your methods. The classroom study build requires confirmation from study records. Use the version DOI for build 6 and the concept DOI for the project across versions. [Zenodo concept DOI](https://doi.org/10.5281/zenodo.25131138) · [Build 6 Android APKs and checksums](https://github.com/rithvick18/pH-Lens/releases/tag/v1.0.1-build6) · [Archiving guide](docs/zenodo_archiving.md)
+Record the edition and calibration profile in your methods. The classroom study build requires confirmation from study records.
+
+[Build 6 Android APKs and checksums](https://github.com/rithvick18/Labzo/releases/tag/v1.0.1-build6) · [Archiving guide](docs/zenodo_archiving.md)
 
 ## Rf Calculator
 
@@ -50,16 +54,18 @@ Choose **Compare pH indicator colors** at launch to open the dye-paper workflow.
 
 ## Installation and published Android test APKs
 
-Download the offline classroom APK from [pH Lens 1.0.1 (build 6)](https://github.com/rithvick18/pH-Lens/releases/tag/v1.0.1-build6). The research APK and checksums are on the same release page.
+Download the offline classroom APK from [pH Lens 1.0.1 (build 6)](https://github.com/rithvick18/Labzo/releases/tag/v1.0.1-build6). The research APK and checksums are on the same release page.
 
 Both signatures and the bundled license entries were verified. Only the research APK requests internet permission. See the [release checklist](docs/release.md) for physical-device checks.
 
 ### Check About & licenses on your phone
 
+These steps use the Labzo 1.1.0 release candidate. For build 6, look for pH Lens and pH Lens Research instead.
+
 1. Copy the APKs to your Android phone. Open each file in your file manager and tap **Install** or **Update**. If Android asks, allow the file manager to install apps from this source.
-2. Turn on airplane mode and open **pH Lens**. On **Choose a measurement**, tap **About & licenses**. Confirm the page says **Offline classroom build** and explains that optional Gemini checks are available in a separate Android research build.
-3. Scroll to **Software licenses**, tap **View licenses**, then tap **pH Lens** in the list. Confirm the full Apache License, Version 2.0 opens in airplane mode. You can also open **MediaPipe MagicTouch** to view its license and attribution.
-4. Repeat in **pH Lens Research**. Confirm the page says **Research build** and explains that choosing **Send photo to Gemini** sends the full photo and selected dye crop to Google. You can check the notices and license in airplane mode without setting up a Gemini API key.
+2. Turn on airplane mode and open **Labzo**. On **Choose a measurement**, tap **About & licenses**. Confirm the page says **Offline classroom build** and explains that optional Gemini checks are available in a separate Android research build.
+3. Scroll to **Software licenses**, tap **View licenses**, then tap **Labzo** in the list. Confirm the full Apache License, Version 2.0 opens in airplane mode. You can also open **MediaPipe MagicTouch** to view its license and attribution.
+4. Repeat in **Labzo Research**. Confirm the page says **Research build** and explains that choosing **Send photo to Gemini** sends the full photo and selected dye crop to Google. You can check the notices and license in airplane mode without setting up a Gemini API key.
 
 ## Development
 

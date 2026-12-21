@@ -1,6 +1,6 @@
-# pH Lens privacy policy
+# Labzo privacy policy
 
-This policy describes the Android classroom and research editions of pH Lens.
+This policy describes the Android classroom and research editions of Labzo.
 
 ## Classroom measurements
 
@@ -24,4 +24,4 @@ Google’s processing and retention depend on the account, service tier and regi
 - The app uses a temporary normalized photo for analysis. New classroom comparisons are not added to History. Older saved measurements and their app-managed images can be deleted in **History**. Custom calibration profiles can be removed in **Calibration Manager**.
 - **Copy comparison record** places measurement data, including an image hash, region coordinates and calibration details, on the system clipboard. **Share comparison photo** opens the device share sheet with the normalized photo. The destination you choose controls its copy. Delete original gallery photos and exported copies where you saved them.
 - **Delete saved API key** in Gemini settings removes the key from this device. The key owner can revoke it through Google. Deleting the key or clearing the app’s storage does not withdraw earlier requests from Google.
-- For general questions about the app’s data handling, contact the [project maintainer through the repository](https://github.com/rithvick18/pH-Lens/issues). Keep photos, API keys and participant details out of public issues. For questions about participation or study records, contact the researcher who provided the app.
+- For general questions about the app’s data handling, contact the [project maintainer through the repository](https://github.com/rithvick18/Labzo/issues). Keep photos, API keys and participant details out of public issues. For questions about participation or study records, contact the researcher who provided the app.

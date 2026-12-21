@@ -4,7 +4,7 @@
 
 Use the reviewed Git tag or full commit in a clean checkout. Install Flutter 3.41.6 (revision `db50e20168db8fee486b9abf32fc912de3bc5b6a`, Dart 3.11.4), an Android SDK with platform 36, Android SDK build-tools 36.1.0 and a JDK compatible with Gradle 8.14 (CI uses JDK 17). Use macOS, Xcode and CocoaPods 1.16.2 for iOS. Flutter installs the Gradle wrapper on the first Android build. Keep pubspec.lock and ios/Podfile.lock under version control. A first build needs network access for SDK tools and dependencies.
 
-Use MAJOR.MINOR.PATCH for incompatible changes, added functionality and fixes respectively. Increment the integer build number across all distributed builds. Both editions use the same pubspec version and build. Match CITATION.cff and the About version to pubspec, then use the tag `vMAJOR.MINOR.PATCH-buildN`. Preserve each published tag and its files. The app's calibration schema and profile versions have separate meanings.
+Use MAJOR.MINOR.PATCH for incompatible changes, added functionality and fixes respectively. Increment the integer build number across all distributed builds. Both editions use the same pubspec version and build. Match CITATION.cff and the About version to pubspec, then use the tag `vMAJOR.MINOR.PATCH-buildN`. Preserve each published tag and its files. Keep the [Labzo concept DOI](https://doi.org/10.5281/zenodo.25131138) in the README badge and citation metadata across releases. Follow the [Zenodo archiving guide](zenodo_archiving.md) for version-specific citations. The app's calibration schema and profile versions have separate meanings.
 
 ```sh
 flutter pub get --enforce-lockfile
@@ -23,7 +23,7 @@ Classroom uses `io.github.rithvick18.ph_analyzer`. Research uses `io.github.rith
 
 ```sh
 export PH_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.1.0"
-bash tool/build_signed_apks.sh --tag v1.0.1-build6
+bash tool/build_signed_apks.sh --tag v1.1.0-build7
 ```
 
 The command builds each edition separately, verifies its signature and manifest using apksigner and aapt, compares the packaged assets to the source, checks the bundled notices and creates SHA256SUMS beside the APKs under local-release/. It requires an unused output directory and the historical signer. A fresh rebuild can have different binary hashes. Retain the exact approved files for distribution.
@@ -62,4 +62,4 @@ No cloud telemetry is enabled. Diagnostics are local and exclude image bytes, no
 
 Record the reviewed commit, Flutter and Dart versions, calibration hash, MagicTouch model SHA-256, dependency lockfile, exact signed artifact hashes, signing identities, device test results, and archival DOI or stable URL. Confirm all source and model files are included in a clean clone and verify model redistribution notices. Archive the exact signed binaries used in student pilots with the corresponding source. Reviewer instructions must identify supported operating systems, installation steps, an offline example, and the exact build.
 
-For Android 1.0.0 build 4, both APK signatures verify with signer certificate SHA-256 `29c2ea2df85527a2ab5606b7634119d5e9d219858805e0d2c26ea8792b9469ad`. The released manifests specify Android API 24 as the minimum. Only the research APK includes the internet permission. Physical-device results have yet to be recorded. See the [release assets and file checksums](https://github.com/rithvick18/pH-Lens/releases/tag/v1.0.0-build4).
+For Android 1.0.0 build 4, both APK signatures verify with signer certificate SHA-256 `29c2ea2df85527a2ab5606b7634119d5e9d219858805e0d2c26ea8792b9469ad`. The released manifests specify Android API 24 as the minimum. Only the research APK includes the internet permission. Physical-device results have yet to be recorded. See the [release assets and file checksums](https://github.com/rithvick18/Labzo/releases/tag/v1.0.0-build4).

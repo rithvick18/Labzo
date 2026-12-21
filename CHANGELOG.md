@@ -1,5 +1,9 @@
 # Release history
 
+## Labzo 1.1.0 (build 7) — release candidate
+
+pH Lens is now Labzo. The Android editions appear as Labzo and Labzo Research and retain their existing application IDs.
+
 ## pH Lens 1.0.1 (build 6) — academic software release
 
 pH Lens supports smartphone-assisted CIELAB comparison of indicator papers with known standards, custom experimental calibration profiles, and image-based Rf estimation for paper chromatography and TLC. The classroom APK works offline. The separate research APK adds an optional Gemini dye-pad identity check for approved adult participants.
@@ -14,4 +18,4 @@ Commit `f169290` adopted the light theme on Android and iOS. The project CI pass
 
 ## 1.0.0 (build 4) — public Android test release
 
-The signed classroom and research APKs accompanied commit `33cc757`. The app provided offline license notices, a privacy policy and citation instructions. [GitHub release and downloads](https://github.com/rithvick18/pH-Lens/releases/tag/v1.0.0-build4)
+The signed classroom and research APKs accompanied commit `33cc757`. The app provided offline license notices, a privacy policy and citation instructions. [GitHub release and downloads](https://github.com/rithvick18/Labzo/releases/tag/v1.0.0-build4)

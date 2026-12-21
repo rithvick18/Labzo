@@ -221,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const ListTile(
                   leading: Icon(Icons.info_outline),
-                  title: Text('pH Lens Version'),
+                  title: Text('Labzo Version'),
                   subtitle: Text(appVersion),
                 ),
                 const SizedBox(height: 16),

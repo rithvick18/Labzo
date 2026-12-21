@@ -34,7 +34,7 @@ void main() {
     expect(find.text('Measurement limits'), findsOneWidget);
     expect(find.textContaining('Apache License, Version 2.0'), findsOneWidget);
     expect(
-      find.textContaining('Choose pH Lens in the license list'),
+      find.textContaining('Choose Labzo in the license list'),
       findsOneWidget,
     );
     final licenses = find.text('View licenses');

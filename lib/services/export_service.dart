@@ -140,10 +140,7 @@ class ExportService {
       );
     }
     final pdfImage = pw.MemoryImage(img.encodeJpg(image, quality: 85));
-    final doc = pw.Document(
-      title: 'Unvalidated pH estimate',
-      author: 'pH Lens',
-    );
+    final doc = pw.Document(title: 'Unvalidated pH estimate', author: 'Labzo');
     pw.Widget line(String label, String value) => pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 6),
       child: pw.Text('$label: $value', style: const pw.TextStyle(fontSize: 10)),

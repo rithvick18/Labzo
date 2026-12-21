@@ -62,20 +62,20 @@ class AppNoticesScreen extends StatelessWidget {
           Text('Software licenses', style: text.titleLarge),
           const SizedBox(height: 8),
           const Text(
-            'The original pH Lens source code for both the offline classroom '
+            'The original Labzo source code for both the offline classroom '
             'build and the Gemini research build is licensed under the Apache '
             'License, Version 2.0.',
           ),
           const SizedBox(height: 8),
           const Text(
-            'Choose pH Lens in the license list to read the app’s license. '
+            'Choose Labzo in the license list to read the app’s license. '
             'Third-party libraries and the MediaPipe MagicTouch model have '
             'their own entries. All licenses are available offline.',
           ),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: () =>
-                showLicensePage(context: context, applicationName: 'pH Lens'),
+                showLicensePage(context: context, applicationName: 'Labzo'),
             child: const Text('View licenses'),
           ),
         ],

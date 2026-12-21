@@ -44,13 +44,15 @@ def main():
         print(tag)
         return
     require(args.edition and args.build_tools, "Supply --edition and --build-tools with --apk")
-    require(args.apk.name == f"pH-Lens-{tag}-{args.edition}.apk", "Unexpected APK filename")
+    require(args.apk.name == f"Labzo-{tag}-{args.edition}.apk", "Unexpected APK filename")
     certs = subprocess.check_output(
         [args.build_tools / "apksigner", "verify", "--print-certs", args.apk], text=True)
     signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\w+)$", certs, re.M)
     require(signers == [CERTIFICATE], "Unexpected signing identity")
     manifest = subprocess.check_output([args.build_tools / "aapt", "dump", "badging", args.apk], text=True)
     research = args.edition == "research"
+    label = "Labzo Research" if research else "Labzo"
+    require(f"application-label:'{label}'" in manifest.splitlines(), "Wrong launcher name")
     app_id = CLASSROOM_ID + (".research" if research else "")
     require(f"package: name='{app_id}' versionCode='{build}' versionName='{name}'" in manifest,
             "Wrong application ID or version")
@@ -67,7 +69,7 @@ def main():
             require(apk.read(f"assets/flutter_assets/{asset}") == (ROOT / asset).read_bytes(),
                     f"Packaged asset differs from source: {asset}")
         notices = gzip.decompress(apk.read("assets/flutter_assets/NOTICES.Z")).decode()
-        for component in ("pH Lens", "MediaPipe MagicTouch", "Apache License", "flutter"):
+        for component in ("Labzo", "MediaPipe MagicTouch", "Apache License", "flutter"):
             require(component in notices, f"Missing bundled notice for {component}")
     print(f"Verified {args.apk.name}, signer {CERTIFICATE}, permissions {sorted(permissions)}")
 

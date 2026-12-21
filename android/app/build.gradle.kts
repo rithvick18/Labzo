@@ -33,7 +33,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["phAppLabel"] = if (geminiResearch) "pH Lens Research" else "pH Lens"
+        manifestPlaceholders["phAppLabel"] = if (geminiResearch) "Labzo Research" else "Labzo"
     }
     signingConfigs {
         if (hasReleaseSigning) {
