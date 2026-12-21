@@ -1,6 +1,8 @@
 # Release history
 
-## Labzo 1.1.0 (build 7) — release candidate
+## Labzo 1.1.0 (build 7) — 2026-12-21
+
+[Android downloads and checksums](https://github.com/rithvick18/Labzo/releases/tag/v1.1.0-build7) · [Archived source](https://doi.org/10.5281/zenodo.25490865)
 
 pH Lens is now Labzo. The Android editions appear as Labzo and Labzo Research and retain their existing application IDs.
 

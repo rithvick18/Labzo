@@ -36,7 +36,11 @@ The classroom APK processes photos on the device. In the research APK, choosing 
 
 To cite Labzo across all versions, use the Zenodo concept DOI [10.5281/zenodo.25131138](https://doi.org/10.5281/zenodo.25131138).
 
-For reproducible research, cite the specific version you used. If you used pH Lens 1.0.1 (build 6), cite it as follows.
+For reproducible research, cite the specific version you used.
+
+> Rithvick K M. *Labzo*, Version 1.1.0 (build 7); Zenodo, 2026. DOI: [10.5281/zenodo.25490865](https://doi.org/10.5281/zenodo.25490865).
+
+For the earlier pH Lens release, use its original citation.
 
 > Rithvick K M. *pH Lens*, Version 1.0.1 (build 6); Zenodo, 2026. DOI: [10.5281/zenodo.25131139](https://doi.org/10.5281/zenodo.25131139).
 
@@ -54,15 +58,15 @@ The app opens the photo with one lane and preplaced dots for the start line, sol
 
 Choose **Compare pH indicator colors** at launch to open the dye-paper workflow.
 
-## Installation and published Android test APKs
+## Android installation
 
-Download the offline classroom APK from [pH Lens 1.0.1 (build 6)](https://github.com/rithvick18/Labzo/releases/tag/v1.0.1-build6). The research APK and checksums are on the same release page.
+Download the signed classroom or research APK and SHA256SUMS from [Labzo 1.1.0 (build 7) on GitHub](https://github.com/rithvick18/Labzo/releases/tag/v1.1.0-build7). The [Zenodo record](https://doi.org/10.5281/zenodo.25490865) contains the source archive.
 
 Both signatures and the bundled license entries were verified. Only the research APK requests internet permission. See the [release checklist](docs/release.md) for physical-device checks.
 
 ### Check About & licenses on your phone
 
-These steps use the Labzo 1.1.0 release candidate. For build 6, look for pH Lens and pH Lens Research instead.
+These steps use Labzo 1.1.0 (build 7). For build 6, look for pH Lens and pH Lens Research instead.
 
 1. Copy the APKs to your Android phone. Open each file in your file manager and tap **Install** or **Update**. If Android asks, allow the file manager to install apps from this source.
 2. Turn on airplane mode and open **Labzo**. On **Choose a measurement**, tap **About & licenses**. Confirm the page says **Offline classroom build** and explains that optional Gemini checks are available in a separate Android research build.
