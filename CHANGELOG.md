@@ -4,6 +4,10 @@
 
 pH Lens is now Labzo. The Android editions appear as Labzo and Labzo Research and retain their existing application IDs.
 
+The Rf calculator aligns narrow strips to the paper edges, checks for bands close to the sample deposit and separates marker labels. Faint bands require manual placement. Both Android editions exclude legacy phone-state and external-storage permissions.
+
+The calculator flags estimates based on figure annotations for review. When it recognizes a row of separate upright papers, it suggests a lane on one paper and leaves the reference marks for the user to confirm.
+
 ## pH Lens 1.0.1 (build 6) — academic software release
 
 pH Lens supports smartphone-assisted CIELAB comparison of indicator papers with known standards, custom experimental calibration profiles, and image-based Rf estimation for paper chromatography and TLC. The classroom APK works offline. The separate research APK adds an optional Gemini dye-pad identity check for approved adult participants.

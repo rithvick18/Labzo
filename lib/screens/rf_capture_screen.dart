@@ -62,6 +62,7 @@ class _RfCaptureScreenState extends State<RfCaptureScreen> {
             imageSize: Size(photo.width.toDouble(), photo.height.toDouble()),
             detectedLanes: result.detection.lanes,
             starterAxis: result.detection.starterAxis,
+            annotation: result.detection.annotation,
           ),
         ),
       );

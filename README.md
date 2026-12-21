@@ -48,6 +48,8 @@ Record the edition and calibration profile in your methods. The classroom study 
 
 Choose **Rf Calculator** at launch, then take or open a straight-on photo of a developed TLC plate or paper chromatogram. Keep the bands, marked origin line, and marked solvent front visible. Place broad plates upright with the origin below the solvent front. A narrow horizontal strip with visible edges can also be detected. The calculator accepts visible-light and UV photos with clear marks.
 
+For upright annotated figures, the calculator can use dashed upper pigment boundaries alongside horizontal label arrows, or three right-margin ticks marking the solvent front, solute front and start from top to bottom. The review screen identifies these estimates. Check the figure legend before interpreting the result. Upper-edge measurements can differ from spot-center measurements.
+
 The app opens the photo with one lane and preplaced dots for the start line, solvent front, and bands. Tap a dot's label, then tap its correct position on the photo. A label marked **starter** is a suggested position. Place each starter dot on the corresponding mark in the photo to see the Rf estimate. Use **Add bands** for more spots in the same lane or **Add lane** to measure another lane. **View results** lists the estimates by lane. Rf is calculated from distances along the lane in the photo, without perspective correction.
 
 Choose **Compare pH indicator colors** at launch to open the dye-paper workflow.

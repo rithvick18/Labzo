@@ -123,12 +123,14 @@ class RfMeasurementScreen extends StatefulWidget {
     required this.imageSize,
     this.detectedLanes = const [],
     this.starterAxis,
+    this.annotation,
   });
 
   final Uint8List bytes;
   final Size imageSize;
   final List<DetectedRfLane> detectedLanes;
   final RfStarterAxis? starterAxis;
+  final RfAnnotation? annotation;
 
   @override
   State<RfMeasurementScreen> createState() => _RfMeasurementScreenState();
@@ -266,6 +268,14 @@ class _RfMeasurementScreenState extends State<RfMeasurementScreen> {
   String get _reviewInstruction {
     if (_lane.starterMarks.isNotEmpty) {
       return 'Tap a starter label, then tap where its dot belongs on the photo.';
+    }
+    if (_active == 0 && widget.annotation != null) {
+      return switch (widget.annotation!) {
+        RfAnnotation.boundaries =>
+          'Check the dashed upper edges used for the bands and the marked solvent front.',
+        RfAnnotation.ticks =>
+          'Check the figure ticks used for the start, solute front and solvent front.',
+      };
     }
     return switch (_lane) {
       _Lane(origin: null) => 'Tap Start line to mark where the sample began.',
@@ -441,10 +451,44 @@ class _LaneMarks extends CustomPainter {
 
   Offset _screen(Offset point) => point * geometry.scale + geometry.offset;
 
+  // Reserve every marker before laying out text. On horizontal lanes the
+  // nearest free space is often above or below the dot.
+  Rect? _labelBounds(Offset center, Size size, List<Rect> occupied) {
+    final viewport = Offset.zero & geometry.viewport;
+    if (size.width > viewport.width || size.height > viewport.height) {
+      return null;
+    }
+    for (var row = 0; row <= occupied.length; row++) {
+      final distance = 10 + size.height / 2 + row * (size.height + 4);
+      for (final offset in [
+        if (row == 0) ...[
+          Offset(10 + size.width / 2, 0),
+          Offset(-10 - size.width / 2, 0),
+        ],
+        Offset(0, -distance),
+        Offset(0, distance),
+      ]) {
+        final point = center + offset;
+        final rect = Rect.fromLTWH(
+          (point.dx - size.width / 2).clamp(0.0, viewport.width - size.width),
+          (point.dy - size.height / 2).clamp(
+            0.0,
+            viewport.height - size.height,
+          ),
+          size.width,
+          size.height,
+        );
+        if (!occupied.any(rect.overlaps)) return rect;
+      }
+    }
+    return null;
+  }
+
   void _drawMark(
     Canvas canvas,
     Offset point,
-    String label, {
+    String label,
+    List<Rect> occupied, {
     bool active = true,
   }) {
     final center = _screen(point);
@@ -456,32 +500,28 @@ class _LaneMarks extends CustomPainter {
       text: TextSpan(text: label, style: labelStyle),
       textDirection: TextDirection.ltr,
     )..layout();
-    final x = center.dx + 12 + text.width <= geometry.viewport.width
-        ? center.dx + 9
-        : center.dx - text.width - 9;
-    final position = Offset(
-      x.clamp(
-        3,
-        (geometry.viewport.width - text.width - 3).clamp(3, double.infinity),
-      ),
-      (center.dy - 8).clamp(
-        3,
-        (geometry.viewport.height - text.height - 3).clamp(3, double.infinity),
-      ),
+    final bounds = _labelBounds(
+      center,
+      Size(text.width + 6, text.height + 6),
+      occupied,
     );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        (position & text.size).inflate(3),
-        const Radius.circular(3),
-      ),
-      paint,
-    );
-    text.paint(canvas, position);
+    if (bounds != null) {
+      occupied.add(bounds.inflate(2));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(bounds, const Radius.circular(3)),
+        paint,
+      );
+      text.paint(canvas, bounds.topLeft + const Offset(3, 3));
+    }
     text.dispose();
   }
 
   @override
   void paint(Canvas canvas, Size size) {
+    final occupied = [
+      for (final point in [origin, front, ...bands.map((band) => band.point)])
+        if (point != null) Rect.fromCircle(center: _screen(point), radius: 8),
+    ];
     if (origin case final start?) {
       if (front case final end?) {
         canvas.drawLine(
@@ -492,11 +532,11 @@ class _LaneMarks extends CustomPainter {
             ..strokeWidth = 2,
         );
       }
-      _drawMark(canvas, start, 'Start');
+      _drawMark(canvas, start, 'Start', occupied);
     }
-    if (front case final end?) _drawMark(canvas, end, 'Front');
+    if (front case final end?) _drawMark(canvas, end, 'Front', occupied);
     for (final band in bands) {
-      _drawMark(canvas, band.point, band.label, active: band.active);
+      _drawMark(canvas, band.point, band.label, occupied, active: band.active);
     }
   }
 
