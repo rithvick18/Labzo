@@ -16,7 +16,7 @@ Release gate: the owner approves a written validation report and operating envel
 
 ## User-created dye profiles
 
-User-created calibration profiles record known pH anchors and observed dye/reference colors for one dye or strip product. The app interpolates within those anchors and rejects distant colors, but this is an engineering estimate. The profile's name, product, lot, pH range, ID, version, and hash support provenance; they are not evidence of measurement accuracy. Independent testing against reference measurements across phones, lighting, lots, and the full claimed range is still required before an accuracy claim.
+User-created calibration profiles record known pH anchors and observed dye/reference colors for one dye or strip product. The classroom workflow ranks those anchors and flags distant or ambiguous matches. Only the legacy numerical analyzer interpolates between anchors. The profile's name, product, lot, pH range, ID, version, and hash support provenance; they are not evidence of measurement accuracy. Independent testing against reference measurements across phones, lighting, lots, and the full claimed range is still required before an accuracy claim.
 
 ## Rigor tracker
 

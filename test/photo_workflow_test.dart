@@ -6,6 +6,20 @@ import 'package:image/image.dart' as img;
 import 'package:ph_analyzer/screens/qualitative_result_screen.dart';
 import 'package:ph_analyzer/models/calibration_data.dart';
 
+Future<void> settleComparison(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    for (
+      var i = 0;
+      i < 100 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await tester.pump();
+    }
+  });
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('comparison keeps pH qualitative and gates the Gemini action', (
     tester,
@@ -35,11 +49,11 @@ void main() {
               File('assets/calibration.json').readAsStringSync(),
             ),
             calibrationName: 'Bundled experimental',
-            isDemo: false,
+            source: 'gallery',
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await settleComparison(tester);
       final heading = find.text('Closest color match: pH 2.9 standard');
       expect(heading, findsOneWidget);
       expect(find.text('Known standard pH 2.9'), findsOneWidget);
@@ -92,11 +106,11 @@ void main() {
               File('assets/calibration.json').readAsStringSync(),
             ),
             calibrationName: 'Example',
-            isDemo: false,
+            source: 'gallery',
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await settleComparison(tester);
       expect(find.textContaining('Reference paper is clipped'), findsOneWidget);
       expect(find.text('Copy comparison record'), findsNothing);
       expect(find.text('Send photo to Gemini'), findsNothing);

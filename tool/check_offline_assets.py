@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
 manifest = ET.parse(root / 'android/app/src/main/AndroidManifest.xml')
+assert manifest.find('application').get('{http://schemas.android.com/apk/res/android}allowBackup') == 'false', 'Disable Android backup for local records'
 permissions = [p.get('{http://schemas.android.com/apk/res/android}name') for p in manifest.findall('uses-permission') if p.get('{http://schemas.android.com/tools}node') != 'remove']
 assert 'android.permission.INTERNET' not in permissions, 'Classroom build must be offline'
 offline = ET.parse(root / 'android/app/src/offline/AndroidManifest.xml')

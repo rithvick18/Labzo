@@ -9,8 +9,7 @@ import '../services/image_geometry.dart';
 import '../services/image_preparation.dart';
 import '../services/calibration_profile_service.dart';
 import '../services/ph_analyzer.dart';
-import '../services/robust_extractor.dart';
-import '../services/strip_validator_service.dart';
+import '../services/color_comparison.dart';
 import '../models/calibration_profile.dart';
 import 'qualitative_result_screen.dart';
 
@@ -287,6 +286,7 @@ class _ROISelectorState extends State<ROISelector> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
+          scrollable: true,
           title: const Text('Confirm manual selection'),
           content: const Text(
             'The pad outline could not be found. Use the whole selected box only if it contains dye paper alone, without the background.',
@@ -340,30 +340,24 @@ class _ROISelectorState extends State<ROISelector> {
     }
     if (widget.calibrationPoint) {
       try {
-        final image = PHAnalyzer.loadAndNormalizeImage(imagePath);
-        final patch = ImageGeometry.crop(image, dyeRect);
-        final mask = dyeMaskFor(image, dyeRect, dyeMask);
-        if (dyeMask != null && mask == null) {
-          throw const MeasurementQualityException(
-            'Pad outline is invalid. Select the dye again.',
-          );
-        }
-        StripValidatorService.checkPatch(patch, mask: mask);
-        StripValidatorService.checkReference(
-          ImageGeometry.crop(image, referenceRect),
-        );
-        final dye = RobustColorExtractor.extract(patch, mask: mask);
-        final reference = _useReference
-            ? RobustColorExtractor.extract(
-                ImageGeometry.crop(image, referenceRect),
-              )
-            : const [245, 245, 240];
-        if (mounted) Navigator.of(context).pop((dye, reference));
+        final colors = await compute(readRegions, (
+          path: imagePath,
+          dye: dyeRect,
+          paper: referenceRect,
+          mask: dyeMask,
+        ));
+        if (mounted) Navigator.of(context).pop((colors.dye, colors.reference));
       } catch (e) {
         if (mounted) {
           setState(() => _busy = false);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Color extraction failed: $e')),
+            SnackBar(
+              content: Text(
+                e is MeasurementQualityException
+                    ? e.message
+                    : 'Could not read the regions. Select the photo again.',
+              ),
+            ),
           );
         }
       }
@@ -378,7 +372,7 @@ class _ROISelectorState extends State<ROISelector> {
           dyeMask: dyeMask,
           calibration: selectedProfile?.calibration,
           calibrationName: selectedProfile?.name ?? 'Bundled experimental',
-          isDemo: widget.source == 'demo',
+          source: widget.source,
         ),
       ),
     );
@@ -452,24 +446,22 @@ class _ROISelectorState extends State<ROISelector> {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
+                    child: Wrap(
+                      spacing: 12,
+                      alignment: WrapAlignment.center,
                       children: [
-                        Expanded(
-                          child: ChoiceChip(
-                            label: const Text('Dye pad'),
-                            selected: !_selectReference,
-                            onSelected: (_) =>
-                                setState(() => _selectReference = false),
-                          ),
+                        ChoiceChip(
+                          label: const Text('Dye pad'),
+                          selected: !_selectReference,
+                          onSelected: (_) =>
+                              setState(() => _selectReference = false),
                         ),
                         if (_useReference)
-                          Expanded(
-                            child: ChoiceChip(
-                              label: const Text('Reference paper'),
-                              selected: _selectReference,
-                              onSelected: (_) =>
-                                  setState(() => _selectReference = true),
-                            ),
+                          ChoiceChip(
+                            label: const Text('Reference paper'),
+                            selected: _selectReference,
+                            onSelected: (_) =>
+                                setState(() => _selectReference = true),
                           ),
                       ],
                     ),
@@ -644,6 +636,7 @@ class _ROISelectorState extends State<ROISelector> {
                             ],
                             onChanged: (id) async {
                               if (id == null) return;
+                              setState(() => _busy = true);
                               try {
                                 await CalibrationProfileService.select(id);
                                 if (mounted) {
@@ -654,8 +647,13 @@ class _ROISelectorState extends State<ROISelector> {
                                 }
                               } catch (e) {
                                 if (mounted) {
-                                  setState(() => _profileError = e.toString());
+                                  setState(
+                                    () => _profileError =
+                                        'Could not select this profile. Please retry.',
+                                  );
                                 }
+                              } finally {
+                                if (mounted) setState(() => _busy = false);
                               }
                             },
                           ),
@@ -711,12 +709,15 @@ class _SelectionPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (mask != null && maskRegion != null) {
+      canvas.save();
+      if (dye != null) canvas.clipRect(geometry.toScreen(dye!));
       canvas.drawImageRect(
         mask!,
         Rect.fromLTWH(0, 0, mask!.width.toDouble(), mask!.height.toDouble()),
         geometry.toScreen(maskRegion!),
         Paint()..filterQuality = FilterQuality.low,
       );
+      canvas.restore();
     }
     for (final item in [
       (dye, Colors.redAccent),
@@ -735,14 +736,25 @@ class _SelectionPainter extends CustomPainter {
         text: TextSpan(
           text: item.$1 == dye ? 'Dye' : 'Reference',
           style: TextStyle(
-            color: item.$2,
+            color: Colors.white,
             backgroundColor: Colors.black87,
             fontSize: 12,
           ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      text.paint(canvas, rect.topLeft);
+      final x = rect.left.clamp(
+        0.0,
+        (size.width - text.width).clamp(0.0, size.width),
+      );
+      final y = rect.top >= text.height + 3
+          ? rect.top - text.height - 3
+          : (rect.bottom + 3).clamp(
+              0.0,
+              (size.height - text.height).clamp(0.0, size.height),
+            );
+      text.paint(canvas, Offset(x, y));
+      text.dispose();
     }
   }
 

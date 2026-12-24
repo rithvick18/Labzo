@@ -23,7 +23,7 @@ Classroom uses `io.github.rithvick18.ph_analyzer`. Research uses `io.github.rith
 
 ```sh
 export PH_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.1.0"
-bash tool/build_signed_apks.sh --tag v1.1.0-build7
+bash tool/build_signed_apks.sh --tag v1.2.0-build8
 ```
 
 The command builds each edition separately, verifies its signature and manifest using apksigner and aapt, compares the packaged assets to the source, checks the bundled notices and creates SHA256SUMS beside the APKs under local-release/. It requires an unused output directory and the historical signer. A fresh rebuild can have different binary hashes. Retain the exact approved files for distribution.
@@ -45,8 +45,10 @@ xcrun devicectl device install app --device "<device-id>" build/ios/iphoneos/Run
 
 ## Required verification
 
+Run the [offline reviewer walkthrough](reviewer.md) on the exact signed classroom APK. The two synthetic PNGs in `docs/examples` have no experimental provenance.
+
 - CI passes formatting, analysis, regression tests, offline asset checks, and unsigned Android/iOS compilation.
-- On real Android and iOS devices: grant/deny/revoke camera permission; background/resume; rotate; navigate away during initialization; choose gallery photos; cancel selection; capture/confirm/save/reopen/share; try offline mode; test interrupted Android image picking.
+- On real Android and iOS devices: grant/deny/revoke camera permission; background/resume; rotate; navigate away during initialization; choose gallery photos; cancel selection; capture/confirm/copy/share and reopen earlier saved records; try offline mode; test interrupted Android image picking.
 - With system Dark Mode enabled, verify that launch, measurement screens, and results use the light appearance.
 - Select known colored image patches in portrait, landscape, and EXIF-rotated photos. Verify selected pixels, thumbnails, stored overlays, and PDF annotations agree.
 - Verify camera failure never shows or records a demo without explicit selection. Verify every demo, unvalidated result, and legacy record stays identified after saving and sharing.

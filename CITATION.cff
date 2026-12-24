@@ -5,14 +5,12 @@ title: "Labzo"
 authors:
   - given-names: "Rithvick"
     family-names: "K M"
-version: "1.1.0+7"
+version: "1.2.0+8"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25131138"
     description: "Zenodo concept DOI for all versions of Labzo (formerly pH Lens)"
 repository-code: "https://github.com/rithvick18/Labzo"
-doi: "10.5281/zenodo.25490865"
-date-released: 2026-12-21
 abstract: >-
   Labzo (formerly pH Lens) is an educational Flutter application for smartphone-assisted comparison of
   indicator colors in CIELAB using same-photo references and experimental

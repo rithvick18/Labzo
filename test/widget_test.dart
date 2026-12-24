@@ -54,7 +54,7 @@ void main() {
         ? findsNothing
         : findsOneWidget;
     expect(find.byKey(const Key('on_device_badge')), offlineBadge);
-    expect(find.text('100% On-Device · No Data Transfer'), offlineBadge);
+    expect(find.text('Offline analysis on this device'), offlineBadge);
     expect(find.text('94%'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -72,6 +72,28 @@ void main() {
     expect(find.byType(Image), findsNothing);
     expect(find.byKey(const Key('gallery_button')), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('camera controls stay reachable on a compact landscape screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 320);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: LiveCameraScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(const Key('capture_button')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('demo mode requires an explicit choice and labels capture', (

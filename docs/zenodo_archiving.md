@@ -1,6 +1,6 @@
 # Archiving and citing Labzo
 
-The first indexed release, [pH Lens 1.0.1 (build 6)](https://doi.org/10.5281/zenodo.25131139), retains its original name and DOI. Before publishing Labzo, confirm that Zenodo lists the renamed GitHub repository under the existing [concept DOI](https://doi.org/10.5281/zenodo.25131138). Verify the same concept DOI after archival.
+The first indexed release, [pH Lens 1.0.1 (build 6)](https://doi.org/10.5281/zenodo.25131139), retains its original name and DOI. [Labzo 1.1.0 (build 7)](https://doi.org/10.5281/zenodo.25490865) is a separate archived version. Before publishing a new build, confirm that Zenodo lists the renamed GitHub repository under the existing [concept DOI](https://doi.org/10.5281/zenodo.25131138). Verify the same concept DOI after archival.
 
 ## Release workflow
 

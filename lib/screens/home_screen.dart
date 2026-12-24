@@ -60,9 +60,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _showRecoveredImage(InterruptedPhoto photo) {
     if (photo.path case final path?) {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => ROISelector(imagePath: path)));
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ROISelector(imagePath: path, source: 'recovered'),
+        ),
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -116,7 +118,9 @@ class _HomeScreenState extends State<HomeScreen> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error picking image: $e'),
+            content: const Text(
+              'Could not open the photo. Check camera or gallery access and try again.',
+            ),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -158,7 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 12),
                 const ListTile(
                   leading: Icon(Icons.memory),
-                  title: Text('Edge Analysis Engine'),
+                  title: Text('Color analysis'),
                   subtitle: Text('Local CIELAB color comparisons'),
                 ),
                 ListTile(
@@ -293,8 +297,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Align(
             alignment: Alignment.centerLeft,
             child: Semantics(
-              label:
-                  '100% on-device processing. No photos or data leave this device.',
+              label: 'Color analysis runs offline on this device.',
               child: Container(
                 key: const Key('on_device_badge'),
                 padding: const EdgeInsets.symmetric(
@@ -316,7 +319,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        '100% On-Device · No Data Transfer',
+                        'Offline analysis on this device',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: theme.colorScheme.onSecondaryContainer,
                         ),
@@ -401,7 +404,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Expanded(
               child: Text(
-                'Recent measurements',
+                'Earlier measurements',
                 style: theme.textTheme.titleLarge,
               ),
             ),
@@ -431,7 +434,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Text(
-              'No saved measurements yet.',
+              'Copy each comparison record from the results screen before leaving. Only older saved measurements appear here.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'live_camera_screen.dart';
-import '../services/color_converter.dart';
+import 'qualitative_result_screen.dart';
 
 class GuideScreen extends StatelessWidget {
   const GuideScreen({super.key});
@@ -68,7 +68,7 @@ class GuideScreen extends StatelessWidget {
                 OutlinedButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => const _KnownColorExample(),
+                      builder: (_) => const QualitativeResultScreen.example(),
                     ),
                   ),
                   child: const Text('Explore a known-color example'),
@@ -85,43 +85,6 @@ class GuideScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _KnownColorExample extends StatelessWidget {
-  const _KnownColorExample();
-
-  @override
-  Widget build(BuildContext context) {
-    const dye = [175, 122, 131];
-    const reference = [199, 199, 199];
-    final delta = ColorConverter.deltaLab(dye, reference);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Known-color example')),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(
-            'Compare a known standard',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'This bundled example uses preselected color values for a standard labelled pH 2.9. It is an illustrative fixture and has not been independently validated.',
-          ),
-          const SizedBox(height: 16),
-          const Text('Selected dye RGB: 175, 122, 131'),
-          const Text('Selected reference RGB: 199, 199, 199'),
-          Text(
-            'Dye minus reference: ΔL* ${delta[0].toStringAsFixed(1)}, Δa* ${delta[1].toStringAsFixed(1)}, Δb* ${delta[2].toStringAsFixed(1)}',
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Consider which component describes lightness and which describe color. Compare a new sample with several known standards and an independent pH meter. Similar colors can correspond to different pH values.',
-          ),
-        ],
       ),
     );
   }

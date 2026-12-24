@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show compute, listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../app_version.dart';
+import '../services/gemini_validator_service.dart';
 import '../services/image_geometry.dart';
 import '../services/rf_calculator.dart';
 import '../services/rf_detector.dart';
@@ -12,12 +16,14 @@ Offset? _toOffset(RfPoint? point) =>
     point == null ? null : Offset(point.x, point.y);
 
 class _Lane {
-  _Lane();
+  _Lane({this.annotation});
+  final RfAnnotation? annotation;
 
   factory _Lane.initial(
     Size size,
     List<DetectedRfLane> detected,
     RfStarterAxis? starterAxis,
+    RfAnnotation? annotation,
   ) {
     final middle = size.width / 2;
     DetectedRfLane? best;
@@ -41,7 +47,7 @@ class _Lane {
       }
     }
 
-    final lane = _Lane()
+    final lane = _Lane(annotation: annotation)
       ..origin = _toOffset(best?.origin)
       ..front = _toOffset(best?.front)
       ..bands.addAll([
@@ -138,7 +144,12 @@ class RfMeasurementScreen extends StatefulWidget {
 
 class _RfMeasurementScreenState extends State<RfMeasurementScreen> {
   late final _lanes = [
-    _Lane.initial(widget.imageSize, widget.detectedLanes, widget.starterAxis),
+    _Lane.initial(
+      widget.imageSize,
+      widget.detectedLanes,
+      widget.starterAxis,
+      widget.annotation,
+    ),
   ];
   int _active = 0;
   _Mark? _mark;
@@ -192,13 +203,13 @@ class _RfMeasurementScreenState extends State<RfMeasurementScreen> {
   }
 
   void _showResults() {
-    final values = [
-      for (final lane in _lanes)
-        [for (final band in lane.bands) lane.rf(band)!],
-    ];
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => _RfResults(values: values)));
+    final results = _RfResults(
+      lanes: List.unmodifiable(_lanes),
+      bytes: widget.bytes,
+      imageSize: widget.imageSize,
+      recordedAt: DateTime.now().toUtc(),
+    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => results));
   }
 
   Widget _photo() {
@@ -269,8 +280,8 @@ class _RfMeasurementScreenState extends State<RfMeasurementScreen> {
     if (_lane.starterMarks.isNotEmpty) {
       return 'Tap a starter label, then tap where its dot belongs on the photo.';
     }
-    if (_active == 0 && widget.annotation != null) {
-      return switch (widget.annotation!) {
+    if (_lane.annotation != null) {
+      return switch (_lane.annotation!) {
         RfAnnotation.boundaries =>
           'Check the dashed upper edges used for the bands and the marked solvent front.',
         RfAnnotation.ticks =>
@@ -550,9 +561,70 @@ class _LaneMarks extends CustomPainter {
 }
 
 class _RfResults extends StatelessWidget {
-  const _RfResults({required this.values});
+  const _RfResults({
+    required this.lanes,
+    required this.bytes,
+    required this.imageSize,
+    required this.recordedAt,
+  });
 
-  final List<List<double>> values;
+  final List<_Lane> lanes;
+  final Uint8List bytes;
+  final Size imageSize;
+  final DateTime recordedAt;
+
+  static String _hash(Uint8List bytes) => sha256.convert(bytes).toString();
+
+  Future<void> _copy(BuildContext context) async {
+    List<double> point(Offset p) => [p.dx, p.dy];
+    var message = 'Rf record copied.';
+    try {
+      final hash = await compute(_hash, bytes);
+      if (!context.mounted) return;
+      final record = {
+        'schema': 1,
+        'app_version': appVersion,
+        'edition': GeminiValidatorService.researchBuild
+            ? 'research'
+            : 'classroom',
+        'recorded_at_utc': recordedAt.toIso8601String(),
+        'algorithm': 'rf-lane-projection-v1',
+        'image_sha256': hash,
+        'image_width': imageSize.width,
+        'image_height': imageSize.height,
+        'coordinates': 'normalized image pixels from top left, x right, y down',
+        'perspective_corrected': false,
+        'lanes': [
+          for (final lane in lanes)
+            {
+              'origin': point(lane.origin!),
+              'solvent_front': point(lane.front!),
+              'initial_figure_annotation': lane.annotation?.name,
+              'solvent_distance_px': (lane.front! - lane.origin!).distance,
+              'bands': [
+                for (final band in lane.bands)
+                  {
+                    'point': point(band),
+                    'projected_distance_px':
+                        lane.rf(band)! * (lane.front! - lane.origin!).distance,
+                    'rf': lane.rf(band)!,
+                  },
+              ],
+            },
+        ],
+      };
+      await Clipboard.setData(
+        ClipboardData(text: const JsonEncoder.withIndent('  ').convert(record)),
+      );
+    } catch (_) {
+      message = 'Could not copy the Rf record. Try again.';
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -562,21 +634,60 @@ class _RfResults extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           const Text('Rf = band migration distance ÷ solvent-front distance'),
-          for (var i = 0; i < values.length; i++) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'Distances are measured along each lane in image pixels. Check marker positions and use a straight-on photo. The app does not correct perspective.',
+          ),
+          for (final (i, lane) in lanes.indexed) ...[
             const SizedBox(height: 16),
             Text(
               'Lane ${i + 1}',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            for (var j = 0; j < values[i].length; j++)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('Band ${j + 1}'),
-                trailing: Text('Rf ${values[i][j].toStringAsFixed(2)}'),
+            if (lane.annotation != null)
+              Text(
+                lane.annotation == RfAnnotation.boundaries
+                    ? 'Initial markers used upper band edges. Check the figure legend.'
+                    : 'Initial markers used figure ticks. Check the figure legend.',
               ),
+            for (final (j, band) in lane.bands.indexed)
+              _bandResult(context, j, lane, band),
           ],
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () => _copy(context),
+            icon: const Icon(Icons.copy),
+            label: const Text('Copy Rf record'),
+          ),
         ],
       ),
     ),
   );
+
+  Widget _bandResult(BuildContext context, int index, _Lane lane, Offset band) {
+    final distance = (lane.front! - lane.origin!).distance;
+    final value = lane.rf(band)!;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            children: [
+              Text('Band ${index + 1}'),
+              Text(
+                'Rf ${value.toStringAsFixed(2)}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ],
+          ),
+          Text(
+            '${(value * distance).toStringAsFixed(1)} px ÷ ${distance.toStringAsFixed(1)} px',
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -1,75 +1,142 @@
-import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/calibration_data.dart';
-import '../services/color_converter.dart';
+import '../services/color_comparison.dart';
+import '../services/calibration_profile_service.dart';
+import '../services/diagnostics.dart';
 import '../services/dye_segmenter.dart';
 import '../services/gemini_validator_service.dart';
-import '../services/image_geometry.dart';
 import '../services/ph_analyzer.dart';
-import '../services/robust_extractor.dart';
-import '../services/strip_validator_service.dart';
 
 /// Classroom comparison of measured colors and known standards.
-class QualitativeResultScreen extends StatelessWidget {
-  final String imagePath;
-  final Rect dyeRect;
-  final Rect referenceRect;
-  final DyeMask? dyeMask;
+class QualitativeResultScreen extends StatefulWidget {
+  final RegionInput input;
   final CalibrationData? calibration;
   final String calibrationName;
-  final bool isDemo;
+  final String source;
 
   const QualitativeResultScreen({
     super.key,
-    required this.imagePath,
-    required this.dyeRect,
-    required this.referenceRect,
-    required this.dyeMask,
+    required String imagePath,
+    required Rect dyeRect,
+    required Rect referenceRect,
+    required DyeMask? dyeMask,
     required this.calibration,
     required this.calibrationName,
-    required this.isDemo,
-  });
+    required this.source,
+  }) : input = (
+         path: imagePath,
+         dye: dyeRect,
+         paper: referenceRect,
+         mask: dyeMask,
+       );
 
-  Future<
-    ({
-      List<int> dye,
-      List<int> reference,
-      List<double> delta,
-      CalibrationData calibration,
-      bool segmented,
-    })
-  >
-  _compare() async {
-    final data =
-        calibration ??
-        CalibrationData.fromJsonString(
-          await rootBundle.loadString('assets/calibration.json'),
+  const QualitativeResultScreen.example({super.key})
+    : input = (path: null, dye: exampleDye, paper: examplePaper, mask: null),
+      calibration = null,
+      calibrationName = 'Bundled experimental',
+      source = 'demo';
+
+  @override
+  State<QualitativeResultScreen> createState() => _ComparisonState();
+}
+
+class _ComparisonState extends State<QualitativeResultScreen> {
+  late final _comparison = _compare();
+  final _recordedAt = DateTime.now();
+  bool _exporting = false;
+  bool get isDemo => widget.source == 'demo';
+  RegionInput get input => widget.input;
+
+  Future<ColorComparison> _compare() async {
+    final calibration =
+        widget.calibration ?? await CalibrationProfileService.bundled();
+    final colors = input.path == null
+        ? readRegions(input)
+        : await compute(readRegions, input);
+    return ColorComparison(colors, calibration);
+  }
+
+  Future<void> _export(
+    ColorComparison result, {
+    BuildContext? shareButton,
+  }) async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      if (shareButton != null) {
+        final box = shareButton.findRenderObject() as RenderBox;
+        final path = input.path;
+        if (path != null && !File(path).existsSync()) {
+          _message(
+            'The temporary photo is unavailable. Select the photo again.',
+          );
+          return;
+        }
+        await Share.shareXFiles(
+          [
+            path == null
+                ? XFile.fromData(
+                    examplePng(),
+                    mimeType: 'image/png',
+                    name: 'labzo-demo.png',
+                  )
+                : XFile(path),
+          ],
+          sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+          text: isDemo
+              ? 'Labzo demo image for a practice comparison.'
+              : 'Labzo normalized comparison photo.',
         );
-    final image = PHAnalyzer.loadAndNormalizeImage(imagePath);
-    final dye = ImageGeometry.crop(image, dyeRect);
-    final reference = ImageGeometry.crop(image, referenceRect);
-    final mask = dyeMaskFor(image, dyeRect, dyeMask);
-    if (dyeMask != null && mask == null) {
-      throw const MeasurementQualityException(
-        'The pad outline is no longer valid. Select the dye again.',
+      } else {
+        String? modelHash;
+        if (input.mask != null) {
+          final model = await DyeSegmenter.loadModel();
+          if (model == null) throw StateError('Missing model');
+          modelHash = await compute(_hash, model);
+        }
+        final evidence = result.record(
+          input: input,
+          source: widget.source,
+          recordedAt: _recordedAt,
+          modelHash: modelHash,
+        );
+        if (!mounted) return;
+        await Clipboard.setData(
+          ClipboardData(
+            text: const JsonEncoder.withIndent('  ').convert(evidence),
+          ),
+        );
+        _message(
+          'Comparison record copied. Keep the normalized PNG with this record.',
+        );
+      }
+    } catch (error) {
+      Diagnostics.record('comparison export', error);
+      _message(
+        shareButton == null
+            ? 'Could not copy the record. Try again.'
+            : 'Could not share the photo. Check storage and try again.',
       );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
     }
-    StripValidatorService.checkPatch(dye, mask: mask);
-    StripValidatorService.checkReference(reference);
-    final dyeRgb = RobustColorExtractor.extract(dye, mask: mask);
-    final referenceRgb = RobustColorExtractor.extract(reference);
-    return (
-      dye: dyeRgb,
-      reference: referenceRgb,
-      delta: ColorConverter.deltaLab(dyeRgb, referenceRgb),
-      calibration: data,
-      segmented: mask != null,
-    );
+  }
+
+  static String _bounds(Rect rect) =>
+      '(${rect.left.floor()}, ${rect.top.floor()}) to (${rect.right.ceil()}, ${rect.bottom.ceil()}) px';
+
+  static String _hash(Uint8List bytes) => sha256.convert(bytes).toString();
+
+  void _message(String text) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
   }
 
   @override
@@ -78,14 +145,14 @@ class QualitativeResultScreen extends StatelessWidget {
       title: Text(isDemo ? 'Demo color comparison' : 'Color comparison'),
     ),
     body: FutureBuilder(
-      future: _compare(),
+      future: _comparison,
       builder: (context, snapshot) {
         if (!snapshot.hasData && !snapshot.hasError) {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
           final error = snapshot.error;
-          return Padding(
+          return SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Text(
               error is MeasurementQualityException
@@ -95,173 +162,118 @@ class QualitativeResultScreen extends StatelessWidget {
           );
         }
         final result = snapshot.requireData;
-        final comparisons = result.calibration.anchors.map((anchor) {
-          final lab = ColorConverter.deltaLab(anchor.dyeRgb, anchor.bgRgb);
-          final distance = math.sqrt(
-            List.generate(
-              3,
-              (i) => math.pow(result.delta[i] - lab[i], 2),
-            ).reduce((a, b) => a + b),
-          );
-          return (anchor: anchor, distance: distance);
-        }).toList()..sort((a, b) => a.distance.compareTo(b.distance));
-        final closest = comparisons.first;
-        final outside = closest.distance > result.calibration.maxColorDistance;
-        final ambiguous = comparisons.any(
-          (c) =>
-              (c.anchor.ph - closest.anchor.ph).abs() >= 1 &&
-              c.distance <= closest.distance + 1,
-        );
+        final comparisons = result.comparisons;
+        final closest = result.closest;
+        final outside = result.outside;
+        final ambiguous = result.ambiguous;
         final heading = switch ((outside, ambiguous)) {
           (true, _) => 'No close color match',
           (_, true) => 'Multiple similar color matches',
           _ => 'Closest color match: pH ${closest.anchor.ph} standard',
         };
-        return ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(heading, style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text(
-              outside
-                  ? 'This color does not closely match any known standard. Check the dye profile and retake the photo with the reference in frame.'
-                  : 'Numerical pH estimates require independent validation. Compare these colors with the known standards and your meter reading.',
-            ),
-            if (ambiguous && !outside)
+        return SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              if (input.path == null) ...[
+                const Text(
+                  'Practice example',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Image.memory(
+                  examplePng(),
+                  height: 84,
+                  semanticLabel:
+                      'Synthetic dye on the left and reference on the right',
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'The left and right patches use the exact dye and paper colors of the bundled pH 2.9 standard. A distance of zero checks the calculation. This example provides no evidence of measurement accuracy.',
+                ),
+                const SizedBox(height: 16),
+              ],
+              Text(heading, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 8),
+              Text(
+                outside
+                    ? 'This color does not closely match any known standard. Check the dye profile and retake the photo with the reference in frame.'
+                    : 'Numerical pH estimates require independent validation. Compare these colors with the known standards and your meter reading.',
+              ),
+              if (ambiguous && !outside)
+                const Text(
+                  'Standards with different pH values have similar colors. This color cannot distinguish them reliably.',
+                ),
+              const SizedBox(height: 20),
+              Text(
+                'Measured color',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(
+                'Dye RGB ${result.colors.dye.join(', ')} • Reference RGB ${result.colors.reference.join(', ')}',
+              ),
+              Text(
+                'Dye minus reference: ΔL* ${result.delta[0].toStringAsFixed(1)}, Δa* ${result.delta[1].toStringAsFixed(1)}, Δb* ${result.delta[2].toStringAsFixed(1)}',
+              ),
+              if (GeminiValidatorService.researchBuild && !isDemo)
+                _GeminiIdentityCheck(
+                  imagePath: input.path!,
+                  dyeRect: input.dye,
+                  dyeMask: input.mask,
+                ),
+              const SizedBox(height: 16),
+              Text(
+                'Standards · ${widget.calibrationName}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const Text(
-                'Standards with widely separated pH values have similar colors. This color cannot distinguish them reliably.',
+                'Lower CIELAB distances indicate closer colors. The pH labels belong to the standards. Color alone cannot establish sample pH.',
               ),
-            const SizedBox(height: 20),
-            Text(
-              'Measured color',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Text(
-              'Dye RGB ${result.dye.join(', ')} • Reference RGB ${result.reference.join(', ')}',
-            ),
-            Text(
-              'Dye minus reference: ΔL* ${result.delta[0].toStringAsFixed(1)}, Δa* ${result.delta[1].toStringAsFixed(1)}, Δb* ${result.delta[2].toStringAsFixed(1)}',
-            ),
-            if (GeminiValidatorService.researchBuild && !isDemo)
-              _GeminiIdentityCheck(
-                imagePath: imagePath,
-                dyeRect: dyeRect,
-                dyeMask: dyeMask,
-              ),
-            const SizedBox(height: 16),
-            Text(
-              'Known standards · $calibrationName',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const Text(
-              'The pH values below identify the standards, not the unknown sample. Color distance alone does not establish pH accuracy.',
-            ),
-            ...comparisons.map(
-              (c) => ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: Color.fromARGB(
-                    255,
-                    c.anchor.dyeRgb[0],
-                    c.anchor.dyeRgb[1],
-                    c.anchor.dyeRgb[2],
-                  ),
-                ),
-                title: Text('Known standard pH ${c.anchor.ph}'),
-                subtitle: Text(
-                  'CIELAB difference distance ${c.distance.toStringAsFixed(1)}',
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: () async {
-                final evidence = {
-                  'schema': 1,
-                  'recorded_at_utc': DateTime.now().toUtc().toIso8601String(),
-                  'algorithm': 'cielab-known-standard-comparison-v1',
-                  'quality_checks':
-                      'dye clipping and reference clipping/color checks passed; provisional thresholds',
-                  'outcome': 'cannot determine pH',
-                  'source': isDemo ? 'demo' : 'sample',
-                  'image_sha256': sha256
-                      .convert(await File(imagePath).readAsBytes())
-                      .toString(),
-                  'dye_region': [
-                    dyeRect.left,
-                    dyeRect.top,
-                    dyeRect.right,
-                    dyeRect.bottom,
-                  ],
-                  'reference_region': [
-                    referenceRect.left,
-                    referenceRect.top,
-                    referenceRect.right,
-                    referenceRect.bottom,
-                  ],
-                  'dye_rgb': result.dye,
-                  'reference_rgb': result.reference,
-                  'delta_lab': result.delta,
-                  'calibration': result.calibration.toJson(),
-                  'calibration_sha256': result.calibration.hash,
-                  'method': result.segmented
-                      ? 'on-device segmentation'
-                      : 'confirmed manual rectangle',
-                  if (result.segmented)
-                    'model_sha256': sha256
-                        .convert(
-                          (await rootBundle.load(
-                            DyeSegmenter.assetPath,
-                          )).buffer.asUint8List(),
-                        )
-                        .toString(),
-                  if (result.segmented)
-                    'mask': {
-                      'region': [
-                        dyeMask!.region.left,
-                        dyeMask!.region.top,
-                        dyeMask!.region.right,
-                        dyeMask!.region.bottom,
-                      ],
-                      'width': dyeMask!.width,
-                      'height': dyeMask!.height,
-                      'bits_base64': base64Encode(dyeMask!.bits),
-                    },
-                  'controls': isDemo
-                      ? 'demo'
-                      : 'user confirmed controls passed',
-                };
-                await Clipboard.setData(
-                  ClipboardData(
-                    text: const JsonEncoder.withIndent('  ').convert(evidence),
-                  ),
-                );
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Comparison record copied. Retain the original photo with this record.',
-                      ),
+              ...comparisons.map(
+                (c) => ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: Color.fromARGB(
+                      255,
+                      c.anchor.dyeRgb[0],
+                      c.anchor.dyeRgb[1],
+                      c.anchor.dyeRgb[2],
                     ),
-                  );
-                }
-              },
-              icon: const Icon(Icons.copy),
-              label: const Text('Copy comparison record'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => Share.shareXFiles(
-                [XFile(imagePath)],
-                text:
-                    'Normalized photo for the copied color comparison record. Review the image before sharing.',
+                  ),
+                  title: Text('Known standard pH ${c.anchor.ph}'),
+                  subtitle: Text(
+                    'Color distance ${c.distance.toStringAsFixed(1)}',
+                  ),
+                ),
               ),
-              icon: const Icon(Icons.share_outlined),
-              label: const Text('Share comparison photo'),
-            ),
-            Text(
-              'Profile ${result.calibration.id}, version ${result.calibration.version}\nCalibration SHA-256 ${result.calibration.hash}\nSelection: ${result.segmented ? 'on-device segmentation' : 'confirmed manual rectangle'}\nDye region $dyeRect\nReference region $referenceRect',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+              const SizedBox(height: 12),
+              const Text(
+                'New comparisons are not saved to History. Copy the record before leaving. Share only photos free of personal information.',
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _exporting ? null : () => _export(result),
+                icon: const Icon(Icons.copy),
+                label: const Text('Copy comparison record'),
+              ),
+              Builder(
+                builder: (button) => OutlinedButton.icon(
+                  onPressed: _exporting
+                      ? null
+                      : () => _export(result, shareButton: button),
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('Share comparison photo'),
+                ),
+              ),
+              Text(
+                'Profile ${result.calibration.id}, version ${result.calibration.version}\nCalibration SHA-256 ${result.calibration.hash}\nSelection: ${input.path == null
+                    ? 'fixed example rectangles'
+                    : input.mask != null
+                    ? 'on-device segmentation'
+                    : 'confirmed manual rectangle'}\nDye region ${_bounds(input.dye)}\nReference region ${_bounds(input.paper)}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
         );
       },
     ),

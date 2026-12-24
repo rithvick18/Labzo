@@ -50,6 +50,10 @@ def main():
     signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\w+)$", certs, re.M)
     require(signers == [CERTIFICATE], "Unexpected signing identity")
     manifest = subprocess.check_output([args.build_tools / "aapt", "dump", "badging", args.apk], text=True)
+    tree = subprocess.check_output(
+        [args.build_tools / "aapt", "dump", "xmltree", args.apk, "AndroidManifest.xml"], text=True)
+    require(re.search(r"android:allowBackup\(0x[0-9a-f]+\)=\(type 0x12\)0x0\s*$", tree, re.M),
+            "Android backups must be disabled")
     research = args.edition == "research"
     label = "Labzo Research" if research else "Labzo"
     require(f"application-label:'{label}'" in manifest.splitlines(), "Wrong launcher name")

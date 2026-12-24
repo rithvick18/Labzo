@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
@@ -13,6 +15,14 @@ import 'package:ph_analyzer/services/rf_calculator.dart';
 import 'package:ph_analyzer/services/rf_detector.dart';
 
 void main() {
+  test('reviewer fixture yields one band with displayed Rf 0.50', () {
+    final image = img.decodePng(
+      File('docs/examples/rf-half.png').readAsBytesSync(),
+    )!;
+    final lane = detectRfPhoto(image).lanes.single;
+    expect(_rf(lane, lane.bands.single)!.toStringAsFixed(2), '0.50');
+  });
+
   test('Rf is a projection along the lane, including for a rotated photo', () {
     expect(
       calculateRf(
@@ -546,6 +556,31 @@ void main() {
     await tester.tap(find.text('View results'));
     await tester.pumpAndSettle();
     expect(find.text('Rf 0.75'), findsOneWidget);
+    expect(find.text('180.0 px ÷ 240.0 px'), findsOneWidget);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? copied;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = call.arguments['text'];
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.tap(find.text('Copy Rf record'));
+    await tester.runAsync(() async {
+      for (var i = 0; i < 100 && copied == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await tester.pump();
+      }
+    });
+    final record = jsonDecode(copied!);
+    expect(record['algorithm'], 'rf-lane-projection-v1');
+    final lane = record['lanes'].single;
+    expect(lane['origin'], [170, 320]);
+    expect(lane['solvent_front'], [170, 80]);
+    expect(lane['bands'].single['rf'], .75);
+    expect(lane['bands'].single['projected_distance_px'], 180);
+    expect(record['perspective_corrected'], false);
     expect(find.text('Lane 2'), findsNothing);
   });
 

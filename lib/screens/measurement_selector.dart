@@ -5,6 +5,7 @@ import '../services/measurement_photo_picker.dart';
 import '../widgets/measurement_page.dart';
 import 'app_notices_screen.dart';
 import 'rf_capture_screen.dart';
+import 'qualitative_result_screen.dart';
 
 class MeasurementSelector extends StatefulWidget {
   const MeasurementSelector({
@@ -78,6 +79,18 @@ class _MeasurementSelectorState extends State<MeasurementSelector> {
           const SizedBox(height: 8),
           const Text('Measure bands on a TLC plate or paper chromatogram.'),
           const SizedBox(height: 24),
+          OutlinedButton.icon(
+            onPressed: enabled
+                ? () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const QualitativeResultScreen.example(),
+                    ),
+                  )
+                : null,
+            icon: const Icon(Icons.science_outlined),
+            label: const Text('Try a color example'),
+          ),
+          const SizedBox(height: 8),
           const Divider(),
           const SizedBox(height: 8),
           const Text(

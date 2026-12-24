@@ -44,6 +44,10 @@ img.Image _loadPreparedImage(String path) {
       interpolation: img.Interpolation.average,
     );
   }
+  // Avoid forwarding source PNG comments or embedded profile metadata.
+  // The comparison assumes sRGB channel values throughout.
+  image.textData = null;
+  image.iccProfile = null;
   return image;
 }
 

@@ -182,9 +182,13 @@ class _LiveCameraScreenState extends State<LiveCameraScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The system permission sheet briefly takes focus. Keep the pending
+    // request alive so a denial is displayed instead of prompting twice.
+    if (state == AppLifecycleState.inactive && _loading) return;
     if (state == AppLifecycleState.resumed) {
+      if (_active) return;
       _active = true;
-      if (!_demo && !_selecting && !_capturing) _initialize();
+      if (!_demo && !_selecting && !_capturing && _error == null) _initialize();
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
@@ -259,7 +263,9 @@ class _LiveCameraScreenState extends State<LiveCameraScreen>
     } finally {
       if (mounted) {
         setState(() => _capturing = false);
-        if (_active && !_demo && _camera == null) await _initialize();
+        if (_active && !_demo && _camera == null && _error == null) {
+          await _initialize();
+        }
       }
     }
   }
@@ -305,7 +311,9 @@ class _LiveCameraScreenState extends State<LiveCameraScreen>
       }
       if (mounted) {
         setState(() => _capturing = false);
-        if (_active && !_demo && _camera == null) await _initialize();
+        if (_active && !_demo && _camera == null && _error == null) {
+          await _initialize();
+        }
       }
     }
   }
@@ -379,140 +387,163 @@ class _LiveCameraScreenState extends State<LiveCameraScreen>
         ],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            SwitchListTile(
-              key: const Key('reference_image_toggle'),
-              title: const Text('Demo image'),
-              subtitle: const Text(
-                'Demo results are labeled and are not sample measurements.',
-              ),
-              value: _demo,
-              onChanged: _capturing ? null : _setDemo,
-            ),
-            Expanded(
-              child: Center(
-                child: _demo
-                    ? Image.asset(
-                        'assets/Reference.jpeg',
-                        fit: BoxFit.contain,
-                        semanticLabel: 'Bundled demo photograph',
-                      )
-                    : _loading
-                    ? const CircularProgressIndicator()
-                    : !ready
-                    ? SingleChildScrollView(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.videocam_off, size: 48),
-                              const SizedBox(height: 16),
-                              Text(
-                                _error ??
-                                    'Camera is paused. Return to the app or retry.',
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 16),
-                              FilledButton(
-                                onPressed: _capturing ? null : _initialize,
-                                child: const Text('Retry camera'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : AspectRatio(
-                        aspectRatio: 1 / camera.value.aspectRatio,
-                        child: LayoutBuilder(
-                          builder: (context, constraints) => GestureDetector(
-                            onTapUp: (details) async {
-                              if (_capturing) return;
-                              final point = Offset(
-                                (details.localPosition.dx /
-                                        constraints.maxWidth)
-                                    .clamp(0, 1),
-                                (details.localPosition.dy /
-                                        constraints.maxHeight)
-                                    .clamp(0, 1),
-                              );
-                              try {
-                                await camera.setFocusPoint(point);
-                                await camera.setExposurePoint(point);
-                              } on CameraException {
-                                _message(
-                                  'Tap-to-focus is unavailable on this camera.',
-                                );
-                              }
-                            },
-                            child: CameraPreview(camera),
-                          ),
-                        ),
-                      ),
-              ),
-            ),
-            if (ready && !_demo) ...[
-              if (_maxZoom > _minZoom)
-                Row(
-                  children: [
-                    const SizedBox(width: 16),
-                    Text('${_zoom.toStringAsFixed(1)}x'),
-                    Expanded(
-                      child: Slider(
-                        label: 'Zoom ${_zoom.toStringAsFixed(1)} times',
-                        value: _zoom,
-                        min: _minZoom,
-                        max: _maxZoom,
-                        onChanged: _capturing ? null : _setZoom,
-                      ),
-                    ),
-                  ],
-                ),
-              if (_maxExposure > _minExposure)
-                Row(
-                  children: [
-                    const SizedBox(width: 16),
-                    const Icon(Icons.exposure),
-                    Expanded(
-                      child: Slider(
-                        label: 'Exposure ${_exposure.toStringAsFixed(1)}',
-                        value: _exposure,
-                        min: _minExposure,
-                        max: _maxExposure,
-                        onChanged: _capturing ? null : _setExposure,
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(
-                _demo
-                    ? 'Demo image: select a dye region to continue.'
-                    : 'Point at one dye patch, then tap Capture.',
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+            // Keep preview and actions reachable in landscape and at large text sizes.
+            final height = math.max(bounds.maxHeight, 360 + 160 * scale);
+            return SingleChildScrollView(
               child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  key: const Key('capture_button'),
-                  onPressed: !_capturing && (_demo || ready) ? _capture : null,
-                  icon: const Icon(Icons.camera_alt),
-                  label: Text(
-                    _capturing
-                        ? 'Preparing photo…'
-                        : _demo
-                        ? 'Use labeled demo'
-                        : 'Capture',
-                  ),
+                height: height,
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      key: const Key('reference_image_toggle'),
+                      title: const Text('Demo image'),
+                      subtitle: const Text(
+                        'Demo results are labeled and are not sample measurements.',
+                      ),
+                      value: _demo,
+                      onChanged: _capturing ? null : _setDemo,
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: _demo
+                            ? Image.asset(
+                                'assets/Reference.jpeg',
+                                fit: BoxFit.contain,
+                                semanticLabel: 'Bundled demo photograph',
+                              )
+                            : _loading
+                            ? const CircularProgressIndicator()
+                            : !ready
+                            ? SingleChildScrollView(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.videocam_off, size: 48),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        _error ??
+                                            'Camera is paused. Return to the app or retry.',
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 16),
+                                      FilledButton(
+                                        onPressed: _capturing
+                                            ? null
+                                            : _initialize,
+                                        child: const Text('Retry camera'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : AspectRatio(
+                                aspectRatio: 1 / camera.value.aspectRatio,
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) =>
+                                      GestureDetector(
+                                        onTapUp: (details) async {
+                                          if (_capturing) return;
+                                          final point = Offset(
+                                            (details.localPosition.dx /
+                                                    constraints.maxWidth)
+                                                .clamp(0, 1),
+                                            (details.localPosition.dy /
+                                                    constraints.maxHeight)
+                                                .clamp(0, 1),
+                                          );
+                                          try {
+                                            await camera.setFocusPoint(point);
+                                            await camera.setExposurePoint(
+                                              point,
+                                            );
+                                          } on CameraException {
+                                            _message(
+                                              'Tap-to-focus is unavailable on this camera.',
+                                            );
+                                          }
+                                        },
+                                        child: CameraPreview(camera),
+                                      ),
+                                ),
+                              ),
+                      ),
+                    ),
+                    if (ready && !_demo) ...[
+                      if (_maxZoom > _minZoom)
+                        Row(
+                          children: [
+                            const SizedBox(width: 16),
+                            Text('${_zoom.toStringAsFixed(1)}x'),
+                            Expanded(
+                              child: Slider(
+                                label: 'Zoom ${_zoom.toStringAsFixed(1)} times',
+                                value: _zoom,
+                                min: _minZoom,
+                                max: _maxZoom,
+                                onChanged: _capturing ? null : _setZoom,
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (_maxExposure > _minExposure)
+                        Row(
+                          children: [
+                            const SizedBox(width: 16),
+                            const Icon(Icons.exposure),
+                            Expanded(
+                              child: Slider(
+                                label:
+                                    'Exposure ${_exposure.toStringAsFixed(1)}',
+                                value: _exposure,
+                                min: _minExposure,
+                                max: _maxExposure,
+                                onChanged: _capturing ? null : _setExposure,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        _demo
+                            ? 'Demo image: select a dye region to continue.'
+                            : 'Point at one dye patch, then tap Capture.',
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          key: const Key('capture_button'),
+                          onPressed: !_capturing && (_demo || ready)
+                              ? _capture
+                              : null,
+                          icon: const Icon(Icons.camera_alt),
+                          label: Text(
+                            _capturing
+                                ? 'Preparing photo…'
+                                : _demo
+                                ? 'Use labeled demo'
+                                : 'Capture',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

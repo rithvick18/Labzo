@@ -2,13 +2,15 @@
 
 [![Labzo concept DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131138.svg)](https://doi.org/10.5281/zenodo.25131138)
 
+**Current candidate · 1.2.0 (build 8)** — [Offline reviewer walkthrough](docs/reviewer.md) · [Build and verification instructions](docs/release.md). Build 7 remains the published version cited below. Build 8 has no assigned version DOI.
+
 Labzo (formerly pH Lens) is a Flutter classroom app for comparing indicator colors in CIELAB and estimating Rf from chromatography images. Students compare a selected dye region and same-photo reference paper with known standards. New classroom comparisons do not report a numerical sample pH because the dye and method have not yet been independently validated. ±0.5 pH is a research target, not an established uncertainty.
 
 The classroom workflow operates offline. An on-device MediaPipe model suggests a dye outline. If it cannot, the student may confirm a tightly drawn dye-only rectangle. Neither selection establishes dye identity. The app requires selection of reference paper and asks the student to confirm that session controls passed. This confirmation records the student's statement and does not verify the controls. Reference and capture checks are provisional.
 
 Use **Calibration Manager** to create experimental profiles from independently known pH standards and measured dye and reference RGB. Capture both regions in the same photo or enter measured RGB values. Profiles remain experimental. The bundled eight-anchor profile is an experimental reference required by the app. Quantitative pH accuracy has not been independently established. Scientific validation and experimental findings belong in the Journal of Chemical Education manuscript and Supporting Information.
 
-The comparison page shows the measured RGB, differences in CIELAB, known standards and their color distances. **Copy comparison record** exports a JSON record with the image hash, selected regions, extraction method, calibration and segmentation mask. The app keeps a temporary normalized photo on the device for analysis. If exact reproduction is needed, use **Share comparison photo** to keep it with the record. New comparisons do not go into history. Earlier numerical history entries remain accessible with their original experimental labels. Avoid personal information in photos and notes.
+Choose **Try a color example** to compare two synthetic patches without opening the camera or selecting a profile. The comparison page shows the measured RGB, differences in CIELAB, known standards and their color distances. **Copy comparison record** exports a JSON record with the app version, edition, ranked distances, match status, image hash, selected regions, extraction method, calibration and segmentation mask when present. The app keeps a temporary normalized photo on the device for analysis. If exact reproduction is needed, use **Share comparison photo** to keep it with the record. New comparisons do not go into history. Earlier numerical history entries remain accessible with their original experimental labels. Avoid personal information in photos and notes.
 
 The Android classroom build runs without a Gemini account or API key and declares no internet permission. The separate Android research build offers optional Gemini dye-pad identity checks for approved adult participants. See the [MagicTouch model source, checksum and license](assets/models/NOTICE.md).
 
@@ -54,11 +56,11 @@ Choose **Rf Calculator** at launch, then take or open a straight-on photo of a d
 
 For upright annotated figures, the calculator can use dashed upper pigment boundaries alongside horizontal label arrows, or three right-margin ticks marking the solvent front, solute front and start from top to bottom. The review screen identifies these estimates. Check the figure legend before interpreting the result. Upper-edge measurements can differ from spot-center measurements.
 
-The app opens the photo with one lane and preplaced dots for the start line, solvent front, and bands. Tap a dot's label, then tap its correct position on the photo. A label marked **starter** is a suggested position. Place each starter dot on the corresponding mark in the photo to see the Rf estimate. Use **Add bands** for more spots in the same lane or **Add lane** to measure another lane. **View results** lists the estimates by lane. Rf is calculated from distances along the lane in the photo, without perspective correction.
+The app opens the photo with one lane and preplaced dots for the start line, solvent front, and bands. Tap a dot's label, then tap its correct position on the photo. A label marked **starter** is a suggested position. Place each starter dot on the corresponding mark in the photo to see the Rf estimate. Use **Add bands** for more spots in the same lane or **Add lane** to measure another lane. **View results** lists the estimates and projected distances by lane. **Copy Rf record** exports the normalized image hash, image dimensions, marker coordinates, distances and unrounded ratios as JSON. Rf is calculated from distances along the lane in the photo, without perspective correction.
 
 Choose **Compare pH indicator colors** at launch to open the dye-paper workflow.
 
-## Android installation
+## Published Android installation (build 7)
 
 Download the signed classroom or research APK and SHA256SUMS from [Labzo 1.1.0 (build 7) on GitHub](https://github.com/rithvick18/Labzo/releases/tag/v1.1.0-build7). The [Zenodo record](https://doi.org/10.5281/zenodo.25490865) contains the source archive.
 
