@@ -4,7 +4,7 @@ Labzo compares indicator colors with standards and estimates chromatographic ret
 
 ## Install and identify the app
 
-1. On a computer, extract the review package. From its folder run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum -c SHA256SUMS` on Linux. On Windows, compare `Get-FileHash .\Labzo-v1.2.0-build8-classroom.apk -Algorithm SHA256` with the entry in SHA256SUMS.
+1. On a computer, download the classroom APK and SHA256SUMS from the [build 8 release](https://github.com/rithvick18/Labzo/releases/tag/v1.2.0-build8). Get the PNG files from [examples](examples). If you received a review package, extract it and use its included checksum file. From that folder run `grep -F classroom.apk SHA256SUMS | shasum -a 256 -c -` on macOS or `grep -F classroom.apk SHA256SUMS | sha256sum -c -` on Linux. On Windows, compare `Get-FileHash .\Labzo-v1.2.0-build8-classroom.apk -Algorithm SHA256` with the entry in SHA256SUMS.
 2. Transfer the classroom APK and the PNG files in **examples** to an Android 7.0 or later test device. Put the images in Pictures. Follow your institution’s installation rules. Open the APK with the file manager and select **Install** or **Update**. If you temporarily allowed installation from this source, restore that setting afterward. The package ID is `io.github.rithvick18.ph_analyzer`.
 3. Turn on airplane mode. Open **Labzo → About & licenses**. Check for **Offline classroom build** and **Version 1.2.0+8**. The classroom APK has no internet permission. No account, API key, camera access or network connection is needed for these examples.
 
@@ -32,4 +32,4 @@ For a real activity use an instructor-approved profile, independently characteri
 
 ## Identify the reviewed software
 
-Report Labzo 1.2.0 (build 8), offline classroom edition, the APK checksum and the calibration ID, version and hash where applicable. This is a local candidate. The concept DOI [10.5281/zenodo.25131138](https://doi.org/10.5281/zenodo.25131138) covers the project. Build 7 has a separate archival DOI. Use the actual study version from the study records. The source archive contains the implementation, tests, dependency locks, license, privacy policy and build instructions in docs/release.md.
+Report Labzo 1.2.0 (build 8), offline classroom edition, the APK checksum and the calibration ID, version and hash where applicable. The Zenodo source archive for build 8 has DOI [10.5281/zenodo.25586759](https://doi.org/10.5281/zenodo.25586759). The concept DOI [10.5281/zenodo.25131138](https://doi.org/10.5281/zenodo.25131138) covers the project. Build 7 has a separate archival DOI. Use the actual study version from the study records. The source archive contains the implementation, tests, dependency locks, license, privacy policy and build instructions in docs/release.md.

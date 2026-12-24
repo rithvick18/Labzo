@@ -2,7 +2,7 @@
 
 [![Labzo concept DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25131138.svg)](https://doi.org/10.5281/zenodo.25131138)
 
-**Current candidate · 1.2.0 (build 8)** — [Offline reviewer walkthrough](docs/reviewer.md) · [Build and verification instructions](docs/release.md). Build 7 remains the published version cited below. Build 8 has no assigned version DOI.
+**Labzo 1.2.0 (build 8)** · [Android downloads](https://github.com/rithvick18/Labzo/releases/tag/v1.2.0-build8) · [Archived source](https://doi.org/10.5281/zenodo.25586759) · [Reviewer walkthrough](docs/reviewer.md) · [Build instructions](docs/release.md)
 
 Labzo (formerly pH Lens) is a Flutter classroom app for comparing indicator colors in CIELAB and estimating Rf from chromatography images. Students compare a selected dye region and same-photo reference paper with known standards. New classroom comparisons do not report a numerical sample pH because the dye and method have not yet been independently validated. ±0.5 pH is a research target, not an established uncertainty.
 
@@ -40,6 +40,10 @@ To cite Labzo across all versions, use the Zenodo concept DOI [10.5281/zenodo.25
 
 For reproducible research, cite the specific version you used.
 
+> Rithvick K M. *Labzo*, Version 1.2.0 (build 8). Zenodo, 2026. [DOI 10.5281/zenodo.25586759](https://doi.org/10.5281/zenodo.25586759).
+
+For build 7, use its original citation.
+
 > Rithvick K M. *Labzo*, Version 1.1.0 (build 7); Zenodo, 2026. DOI: [10.5281/zenodo.25490865](https://doi.org/10.5281/zenodo.25490865).
 
 For the earlier pH Lens release, use its original citation.
@@ -60,15 +64,15 @@ The app opens the photo with one lane and preplaced dots for the start line, sol
 
 Choose **Compare pH indicator colors** at launch to open the dye-paper workflow.
 
-## Published Android installation (build 7)
+## Published Android installation (build 8)
 
-Download the signed classroom or research APK and SHA256SUMS from [Labzo 1.1.0 (build 7) on GitHub](https://github.com/rithvick18/Labzo/releases/tag/v1.1.0-build7). The [Zenodo record](https://doi.org/10.5281/zenodo.25490865) contains the source archive.
+Download the signed classroom or research APK and SHA256SUMS from [Labzo 1.2.0 (build 8) on GitHub](https://github.com/rithvick18/Labzo/releases/tag/v1.2.0-build8). The [Zenodo record](https://doi.org/10.5281/zenodo.25586759) contains the source archive.
 
 Both signatures and the bundled license entries were verified. Only the research APK requests internet permission. See the [release checklist](docs/release.md) for physical-device checks.
 
 ### Check About & licenses on your phone
 
-These steps use Labzo 1.1.0 (build 7). For build 6, look for pH Lens and pH Lens Research instead.
+These steps use Labzo 1.2.0 (build 8). For build 6, look for pH Lens and pH Lens Research instead.
 
 1. Copy the APKs to your Android phone. Open each file in your file manager and tap **Install** or **Update**. If Android asks, allow the file manager to install apps from this source.
 2. Turn on airplane mode and open **Labzo**. On **Choose a measurement**, tap **About & licenses**. Confirm the page says **Offline classroom build** and explains that optional Gemini checks are available in a separate Android research build.

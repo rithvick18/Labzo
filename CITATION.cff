@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Cite Labzo across versions using https://doi.org/10.5281/zenodo.25131138. For a specific study, cite the release used and identify the build."
+message: "Cite Labzo 1.2.0 (build 8) using https://doi.org/10.5281/zenodo.25586759. Identify the edition and calibration used. For the project across versions, use https://doi.org/10.5281/zenodo.25131138."
 type: software
 title: "Labzo"
 authors:
@@ -8,9 +8,14 @@ authors:
 version: "1.2.0+8"
 identifiers:
   - type: doi
+    value: "10.5281/zenodo.25586759"
+    description: "Zenodo version DOI for Labzo 1.2.0 (build 8)"
+  - type: doi
     value: "10.5281/zenodo.25131138"
     description: "Zenodo concept DOI for all versions of Labzo (formerly pH Lens)"
 repository-code: "https://github.com/rithvick18/Labzo"
+doi: "10.5281/zenodo.25586759"
+date-released: 2026-12-24
 abstract: >-
   Labzo (formerly pH Lens) is an educational Flutter application for smartphone-assisted comparison of
   indicator colors in CIELAB using same-photo references and experimental

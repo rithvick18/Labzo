@@ -1,12 +1,14 @@
 # Release history
 
-## Labzo 1.2.0 (build 8) — local candidate
+## Labzo 1.2.0 (build 8) — 2026-12-24
+
+[Android downloads and checksums](https://github.com/rithvick18/Labzo/releases/tag/v1.2.0-build8) · [Archived source](https://doi.org/10.5281/zenodo.25586759)
 
 - Added an offline worked color example and [reviewer fixtures](docs/reviewer.md).
 - Color records now include ranked standards, match status, version and edition. Exact ties are flagged. Calibration and sample comparison share the same background extraction and reject overlapping pixel bounds.
 - Rf results show projected distances and export the final marker coordinates and unrounded ratios. Figure annotations remain attached to the original lane.
 - Fixed repeated camera permission requests, compact-screen access, mask overlays, release-mode region labels and share-sheet positioning. Disabled Android backup and removed comments and embedded color profiles from normalized PNGs.
-- Retained the bundled model and calibration. The candidate makes no new analytical accuracy claims.
+- Retained the bundled model and calibration. The release makes no new analytical accuracy claims.
 
 ## Labzo 1.1.0 (build 7) — 2026-12-21
 
